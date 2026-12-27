@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 
-from projects.energiaassist.app.database import connect, initialize, IS_POSTGRES
+from projects.energiaassist.app.database import connect, initialize, open_pool, close_pool, IS_POSTGRES
 from projects.energiaassist.app.main import run_agent, send_whatsapp_message
 
 LEASE_SECONDS = int(os.getenv("OUTBOX_LEASE_SECONDS", "120"))
@@ -150,16 +150,20 @@ async def process(event: dict):
 
 
 async def run_worker():
+    open_pool()
     initialize()
-    while True:
-        event = claim_one()
-        if event is None:
-            await asyncio.sleep(POLL_SECONDS)
-            continue
-        try:
-            await process(event)
-        except Exception as exc:
-            retry(event, exc)
+    try:
+        while True:
+            event = claim_one()
+            if event is None:
+                await asyncio.sleep(POLL_SECONDS)
+                continue
+            try:
+                await process(event)
+            except Exception as exc:
+                retry(event, exc)
+    finally:
+        close_pool()
 
 
 if __name__ == "__main__":
