@@ -9,6 +9,7 @@ os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
 os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
 from fastapi.testclient import TestClient
 import projects.energiaassist.app.main as agent_module
+from projects.energiaassist.app.database import IS_POSTGRES
 from projects.energiaassist.app.main import app
 
 
