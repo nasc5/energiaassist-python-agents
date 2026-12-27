@@ -16,7 +16,46 @@ async def lifespan(app):
     init()
     configure_tracing()
     yield
-""
+app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
+REQUESTS=Counter('energiaassist_http_requests_total','HTTP requests',['method','route','status'])
+LATENCY=Histogram('energiaassist_http_request_duration_seconds','HTTP request latency',['method','route'])
+app.mount('/metrics',make_asgi_app())
+logger=logging.getLogger('energiaassist')
+@app.middleware('http')
+async def observe_requests(request: Request, call_next):
+    request_id=request.headers.get('x-request-id') or secrets.token_hex(12)
+    started=time.perf_counter()
+    try:
+        response=await call_next(request)
+    except Exception:
+        REQUESTS.labels(request.method,request.url.path,'500').inc()
+        LATENCY.labels(request.method,request.url.path).observe(time.perf_counter()-started)
+        logger.exception('request_failed request_id=%s path=%s',request_id,request.url.path)
+        raise
+    route=request.scope.get('route')
+    route_name=getattr(route,'path',request.url.path)
+    REQUESTS.labels(request.method,route_name,str(response.status_code)).inc()
+    LATENCY.labels(request.method,route_name).observe(time.perf_counter()-started)
+    response.headers['X-Request-ID']=request_id
+    return response
+
+def configure_tracing():
+    endpoint=os.getenv('OTEL_EXPORTER_OTLP_ENDPOINT','').strip()
+    if not endpoint:
+        return
+    from opentelemetry import trace
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+    provider=TracerProvider(resource=Resource.create({'service.name':'energiaassist-api'}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
+    FastAPIInstrumentor.instrument_app(app)
+    HTTPXClientInstrumentor().instrument()
+
 def db():
     return connect()
 
