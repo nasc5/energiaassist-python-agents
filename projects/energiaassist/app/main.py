@@ -32,6 +32,22 @@ def init():
         c.execute("UPDATE events SET updated_at=COALESCE(updated_at,created_at,CURRENT_TIMESTAMP) WHERE updated_at IS NULL")
         c.execute("UPDATE events SET lease_expires_at=datetime(COALESCE(updated_at,created_at,CURRENT_TIMESTAMP), '+5 minutes') WHERE status='processing' AND lease_expires_at IS NULL")
         c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+        c.execute("""CREATE TABLE IF NOT EXISTS outbox_events(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_id TEXT NOT NULL UNIQUE,
+            sender TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            message_text TEXT NOT NULL,
+            channel TEXT NOT NULL DEFAULT 'generic',
+            status TEXT NOT NULL DEFAULT 'pending',
+            attempts INTEGER NOT NULL DEFAULT 0,
+            available_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            locked_until TEXT,
+            last_error TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_outbox_ready ON outbox_events(status,available_at,locked_until,id)")
 def require_app_token(x_api_token:str|None=Header(default=None)):
     if APP_ENV != 'production': return
     expected=os.getenv('APP_API_TOKEN','')
@@ -99,49 +115,19 @@ async def chat(body:ChatIn):
         c.execute('insert into messages(session_id,role,content) values(?,?,?)',(body.session_id,'assistant',answer))
     return {'session_id':body.session_id,'answer':answer,'mode':mode,'evidence_policy':'no_unverified_claims'}
 @app.post('/webhooks/messages')
-async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
+async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None),channel:str='generic'):
     expected=os.getenv('WEBHOOK_TOKEN','')
     if not expected: raise HTTPException(503,'Autenticação do webhook não configurada')
     if not x_webhook_token or not hmac.compare_digest(x_webhook_token,expected):
         raise HTTPException(401,'Webhook token inválido')
     sid='wa-'+hashlib.sha256(body.sender.encode()).hexdigest()[:20]
-    # Reserva atômica: a chave primária evita processamento concorrente duplicado.
     with db() as c:
-        cursor=c.execute("""INSERT OR IGNORE INTO events
-            (event_id,response,status,created_at,updated_at,lease_expires_at)
-            VALUES(?,?,'processing',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,datetime('now','+5 minutes'))""",
-            (body.event_id,'{}'))
-        if cursor.rowcount == 0:
-            existing=c.execute('select response,status,lease_expires_at from events where event_id=?',(body.event_id,)).fetchone()
-            if existing and existing['status']=='completed':
-                cached=json.loads(existing['response']); cached['duplicate']=True; return cached
-            # A worker that crashed cannot reserve an event forever. Reclaim only
-            # after its lease expires; the conditional UPDATE keeps the claim atomic.
-            retry=c.execute("""UPDATE events
-                SET status='processing',response='{}',updated_at=CURRENT_TIMESTAMP,
-                    lease_expires_at=datetime('now','+5 minutes')
-                WHERE event_id=? AND (
-                    status='failed' OR
-                    (status='processing' AND lease_expires_at IS NOT NULL
-                     AND lease_expires_at < CURRENT_TIMESTAMP)
-                )""",(body.event_id,))
-            if retry.rowcount == 0:
-                raise HTTPException(202,'Evento já está sendo processado')
-    try:
-        answer,mode=await run_agent(body.text,sid)
-        result={'event_id':body.event_id,'reply':answer,'session_id':sid,'mode':mode,'duplicate':False}
-        with db() as c:
-            c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
-            c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
-            c.execute("""UPDATE events SET response=?,status='completed',
-                updated_at=CURRENT_TIMESTAMP,lease_expires_at=NULL WHERE event_id=?""",
-                (json.dumps(result,ensure_ascii=False),body.event_id))
-        return result
-    except Exception:
-        with db() as c: c.execute("""UPDATE events SET status='failed',
-            updated_at=CURRENT_TIMESTAMP,lease_expires_at=NULL
-            WHERE event_id=? AND status='processing'""",(body.event_id,))
-        raise
+        cursor=c.execute("""INSERT OR IGNORE INTO outbox_events
+            (event_id,sender,session_id,message_text,channel)
+            VALUES(?,?,?,?,?)""",(body.event_id,body.sender,sid,body.text,channel))
+        row=c.execute("SELECT status FROM outbox_events WHERE event_id=?",(body.event_id,)).fetchone()
+    return {'event_id':body.event_id,'status':'queued' if cursor.rowcount else (row['status'] if row else 'accepted'),
+            'duplicate':cursor.rowcount==0,'session_id':sid}
 @app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
     with db() as c: rows=c.execute('select role,content,created_at from messages where session_id=? order by id desc limit 50',(session_id,)).fetchall()
