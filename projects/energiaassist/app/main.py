@@ -93,8 +93,10 @@ async def chat(body:ChatIn):
     return {'session_id':body.session_id,'answer':answer,'mode':mode,'evidence_policy':'no_unverified_claims'}
 @app.post('/webhooks/messages')
 async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
-    expected=os.getenv('WEBHOOK_TOKEN')
-    if expected and x_webhook_token!=expected: raise HTTPException(401,'Webhook token inválido')
+    expected=os.getenv('WEBHOOK_TOKEN','')
+    if not expected: raise HTTPException(503,'Autenticação do webhook não configurada')
+    if not x_webhook_token or not hmac.compare_digest(x_webhook_token,expected):
+        raise HTTPException(401,'Webhook token inválido')
     with db() as c:
         existing=c.execute('select response from events where event_id=?',(body.event_id,)).fetchone()
         if existing:
@@ -116,12 +118,20 @@ def whatsapp_verify(mode:str|None=Query(default=None,alias='hub.mode'),token:str
     if mode=='subscribe' and expected and token==expected and challenge: return challenge
     raise HTTPException(403,'Falha na verificação do webhook WhatsApp')
 @app.post('/webhooks/whatsapp')
-async def whatsapp_webhook(payload:dict):
+async def whatsapp_webhook(request:Request,x_hub_signature_256:str|None=Header(default=None)):
+    raw=await request.body()
+    app_secret=os.getenv('WHATSAPP_APP_SECRET','')
+    if not app_secret: raise HTTPException(503,'Assinatura da Meta não configurada')
+    expected='sha256='+hmac.new(app_secret.encode('utf-8'),raw,hashlib.sha256).hexdigest()
+    if not x_hub_signature_256 or not hmac.compare_digest(x_hub_signature_256,expected):
+        raise HTTPException(401,'Assinatura do webhook inválida')
     try:
+        payload=json.loads(raw)
         value=payload['entry'][0]['changes'][0]['value']; message=value['messages'][0]
-        sender=message['from']; text=message['text']['body']; event_id=message['id']
-    except (KeyError,IndexError,TypeError,json.JSONDecodeError): raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
-    body=WebhookIn(event_id=event_id,sender=sender,text=text)
+        sender=message['from']; message_text=message['text']['body']; event_id=message['id']
+    except (KeyError,IndexError,TypeError,json.JSONDecodeError):
+        raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
+    body=WebhookIn(event_id=event_id,sender=sender,text=message_text)
     result=await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'))
     if not result.get('duplicate'): result['delivery']=await send_whatsapp_message(sender,result['reply'])
     else: result['delivery']={'status':'skipped_duplicate'}
