@@ -21,7 +21,7 @@ class CompatConnection:
 
     @staticmethod
     def _sql(query: str) -> str:
-        return query.replace("?", "%s")
+        return query.replace("?", "%s") if IS_POSTGRES else query
 
     def execute(self, query: str, params=()):
         return self.connection.execute(self._sql(query), params)
