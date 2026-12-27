@@ -19,4 +19,7 @@ The local prototype uses deterministic tools by default and an optional OpenAI-c
 - HMAC SHA-256 verification of the raw Meta webhook body using `WHATSAPP_APP_SECRET`.
 - Tests for missing/invalid webhook tokens and valid/invalid Meta signatures.
 
-These controls do not replace provider-side configuration, HTTPS, rate limiting, tenant authorization, durable queueing or a formal privacy/retention policy.
+- Atomic webhook event reservation with a five-minute processing lease. Expired reservations can be reclaimed after a worker crash; active leases continue to return HTTP 202.
+- Event lease timestamps are migrated for existing SQLite databases and cleared on completion/failure.
+
+These controls do not replace provider-side configuration, HTTPS, rate limiting, tenant authorization, a durable external queue/outbox, or a formal privacy/retention policy. The lease is a recovery mechanism for the current SQLite prototype, not a guarantee of exactly-once delivery or distributed-worker coordination.
