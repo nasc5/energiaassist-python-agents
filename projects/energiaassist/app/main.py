@@ -193,7 +193,8 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None),c
     with db() as c:
         cursor=c.execute("""INSERT INTO outbox_events
             (event_id,sender,session_id,message_text,channel)
-            VALUES(?,?,?,?,?)""",(body.event_id,body.sender,sid,body.text,channel))
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(event_id) DO NOTHING""",(body.event_id,body.sender,sid,body.text,channel))
         row=c.execute("SELECT status FROM outbox_events WHERE event_id=?",(body.event_id,)).fetchone()
     return JSONResponse(status_code=202,content={'event_id':body.event_id,'status':'queued' if cursor.rowcount else (row['status'] if row else 'accepted'),
             'duplicate':cursor.rowcount==0,'session_id':sid})
