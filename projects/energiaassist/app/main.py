@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, contextmanager
 import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, JSONResponse
 from pydantic import BaseModel, Field
 APP_ENV=os.getenv('APP_ENV','development').lower()
 ROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
@@ -126,8 +126,7 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None),c
             (event_id,sender,session_id,message_text,channel)
             VALUES(?,?,?,?,?)""",(body.event_id,body.sender,sid,body.text,channel))
         row=c.execute("SELECT status FROM outbox_events WHERE event_id=?",(body.event_id,)).fetchone()
-    return {'event_id':body.event_id,'status':'queued' if cursor.rowcount else (row['status'] if row else 'accepted'),
-            'duplicate':cursor.rowcount==0,'session_id':sid}
+    return JSONResponse(status_code=202,content={'event_id':body.event_id,'status':'queued' if cursor.rowcount else (row['status'] if row else 'accepted'),\n            'duplicate':cursor.rowcount==0,'session_id':sid})
 @app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
     with db() as c: rows=c.execute('select role,content,created_at from messages where session_id=? order by id desc limit 50',(session_id,)).fetchall()
