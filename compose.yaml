@@ -1,9 +1,10 @@
 services:
   api:
     build: .
+    command: ["uvicorn", "projects.energiaassist.app.main:app", "--host", "0.0.0.0", "--port", "8020"]
     ports:
       - "127.0.0.1:8020:8020"
-    environment:
+    environment: &app-environment
       APP_ENV: ${APP_ENV:-production}
       APP_API_TOKEN: ${APP_API_TOKEN:?Set APP_API_TOKEN in .env}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
@@ -16,8 +17,20 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      OUTBOX_LEASE_SECONDS: ${OUTBOX_LEASE_SECONDS:-120}
+      OUTBOX_POLL_SECONDS: ${OUTBOX_POLL_SECONDS:-1}
+      OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-8}
     volumes:
       - energiaassist_data:/app/data
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["python", "-m", "projects.energiaassist.app.worker"]
+    environment: *app-environment
+    volumes:
+      - energiaassist_data:/app/data
+    depends_on:
+      - api
     restart: unless-stopped
 volumes:
   energiaassist_data:
