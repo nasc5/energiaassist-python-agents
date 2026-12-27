@@ -1,6 +1,6 @@
+import asyncio
 import hashlib
 import hmac
-import asyncio
 import json
 import os
 import tempfile
@@ -35,7 +35,7 @@ def test_chat_greeting_and_history():
 
 def test_webhook_is_durably_queued_and_idempotent():
     clear_outbox()
-    body={'event_id':'event-12345','sender':'contact-1','text':'Preciso registrar solicitação'}
+    body={'event_id':f'event-{uuid.uuid4().hex}','sender':'contact-1','text':'Preciso registrar solicitação'}
     with TestClient(app) as client:
         a=client.post('/webhooks/messages',headers={'x-webhook-token':'webhook-test-secret'},json=body)
         b=client.post('/webhooks/messages',headers={'x-webhook-token':'webhook-test-secret'},json=body)
