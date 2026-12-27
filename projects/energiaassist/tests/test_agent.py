@@ -1,5 +1,4 @@
 import os, uuid, hashlib, hmac, json
-from pathlib import Path
 
 os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
 os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
@@ -7,7 +6,6 @@ from fastapi.testclient import TestClient
 import projects.energiaassist.app.main as agent_module
 from projects.energiaassist.app.main import app
 
-agent_module.DB = Path(os.environ["ENERGIAASSIST_DB"])
 
 
 def test_chat_greeting_and_history():
@@ -60,7 +58,6 @@ def test_whatsapp_signature_validation(monkeypatch):
 def test_worker_claims_and_processes_outbox_event(monkeypatch):
     import asyncio
     import projects.energiaassist.app.worker as worker
-    worker.DB = agent_module.DB
     async def fake_agent(message, session_id):
         return 'Resposta processada', 'test'
     monkeypatch.setattr(worker, 'run_agent', fake_agent)
@@ -83,9 +80,15 @@ def test_worker_reclaims_expired_lease():
     worker.DB = agent_module.DB
     with TestClient(app):
         with agent_module.db() as con:
-            con.execute("""insert into outbox_events
-                (event_id,sender,session_id,message_text,status,attempts,locked_until)
-                values(?,?,?,?, 'processing',1,datetime('now','-1 minute'))""",
-                ('event-expired-123','sender','session','Olá'))
+            if agent_module.IS_POSTGRES:
+                con.execute("""insert into outbox_events
+                    (event_id,sender,session_id,message_text,status,attempts,locked_until)
+                    values(?,?,?,?, 'processing',1,CURRENT_TIMESTAMP - INTERVAL '1 minute')""",
+                    ('event-expired-123','sender','session','Olá'))
+            else:
+                con.execute("""insert into outbox_events
+                    (event_id,sender,session_id,message_text,status,attempts,locked_until)
+                    values(?,?,?,?, 'processing',1,datetime('now','-1 minute'))""",
+                    ('event-expired-123','sender','session','Olá'))
     claimed=worker.claim_one()
     assert claimed and claimed['event_id']=='event-expired-123' and claimed['attempts']==2
