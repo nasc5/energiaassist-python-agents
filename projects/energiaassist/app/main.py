@@ -28,8 +28,10 @@ async def observe_requests(request: Request, call_next):
     try:
         response=await call_next(request)
     except Exception:
-        REQUESTS.labels(request.method,request.url.path,'500').inc()
-        LATENCY.labels(request.method,request.url.path).observe(time.perf_counter()-started)
+        route=request.scope.get('route')
+        route_name=getattr(route,'path','unmatched')
+        REQUESTS.labels(request.method,route_name,'500').inc()
+        LATENCY.labels(request.method,route_name).observe(time.perf_counter()-started)
         logger.exception('request_failed request_id=%s path=%s',request_id,request.url.path)
         raise
     route=request.scope.get('route')
