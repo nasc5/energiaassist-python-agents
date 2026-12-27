@@ -38,10 +38,10 @@ def test_legacy_event_ids_are_preserved_without_replaying_incomplete_events():
     completed = target.calls[0][1]
     unfinished = target.calls[1][1]
     assert completed[0] == "evt-done"
-    assert completed[5] == "delivered"
-    assert completed[6] == "Resposta antiga"
+    assert completed[4] == "delivered"
+    assert completed[5] == "Resposta antiga"
     assert completed[2] == "wa-123"
     assert unfinished[0] == "evt-processing"
-    assert unfinished[5] == "dead"
-    assert "manual reconciliation" in unfinished[9]
+    assert unfinished[4] == "dead"
+    assert "manual reconciliation" in unfinished[8]
     assert all("ON CONFLICT (event_id) DO NOTHING" in call[0] for call in target.calls)
