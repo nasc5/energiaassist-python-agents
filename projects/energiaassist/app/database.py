@@ -60,8 +60,10 @@ def open_pool():
 
 def close_pool():
     global _pool
-    if _pool is not None and not _pool.closed:
-        _pool.close()
+    if _pool is not None:
+        if not _pool.closed:
+            _pool.close()
+        _pool = None
 
 
 @contextmanager
