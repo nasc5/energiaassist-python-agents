@@ -1,57 +1,24 @@
 from __future__ import annotations
 import hashlib, hmac, json, os, sqlite3, uuid
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
+from projects.energiaassist.app.database import connect, initialize, IS_POSTGRES
 import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import PlainTextResponse, JSONResponse
 from pydantic import BaseModel, Field
 APP_ENV=os.getenv('APP_ENV','development').lower()
-ROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
+ROOT=Path(__file__).resolve().parents[1]
 @asynccontextmanager
 async def lifespan(app):
     init()
     yield
 app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
-@contextmanager
 def db():
-    DB.parent.mkdir(parents=True,exist_ok=True); con=sqlite3.connect(DB,timeout=30); con.execute('PRAGMA busy_timeout=30000'); con.row_factory=sqlite3.Row
-    try:
-        yield con; con.commit()
-    except Exception:
-        con.rollback(); raise
-    finally: con.close()
+    return connect()
+
 def init():
-    with db() as c:
-        c.execute('PRAGMA journal_mode=WAL')
-        c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
-        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, status TEXT NOT NULL DEFAULT \'completed\', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, lease_expires_at TEXT)')
-        event_columns={row['name'] for row in c.execute('PRAGMA table_info(events)').fetchall()}
-        if 'status' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'")
-        if 'updated_at' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN updated_at TEXT")
-        if 'lease_expires_at' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN lease_expires_at TEXT")
-        c.execute("UPDATE events SET updated_at=COALESCE(updated_at,created_at,CURRENT_TIMESTAMP) WHERE updated_at IS NULL")
-        c.execute("UPDATE events SET lease_expires_at=datetime(COALESCE(updated_at,created_at,CURRENT_TIMESTAMP), '+5 minutes') WHERE status='processing' AND lease_expires_at IS NULL")
-        c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
-        c.execute("""CREATE TABLE IF NOT EXISTS outbox_events(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_id TEXT NOT NULL UNIQUE,
-            sender TEXT NOT NULL,
-            session_id TEXT NOT NULL,
-            message_text TEXT NOT NULL,
-            channel TEXT NOT NULL DEFAULT 'generic',
-            status TEXT NOT NULL DEFAULT 'pending',
-            attempts INTEGER NOT NULL DEFAULT 0,
-            available_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            locked_until TEXT,
-            last_error TEXT,
-            result_text TEXT,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )""")
-        outbox_columns={row['name'] for row in c.execute('PRAGMA table_info(outbox_events)').fetchall()}
-        if 'result_text' not in outbox_columns: c.execute('ALTER TABLE outbox_events ADD COLUMN result_text TEXT')
-        c.execute("CREATE INDEX IF NOT EXISTS idx_outbox_ready ON outbox_events(status,available_at,locked_until,id)")
+    initialize()
 def require_app_token(x_api_token:str|None=Header(default=None)):
     if APP_ENV != 'production': return
     expected=os.getenv('APP_API_TOKEN','')
@@ -126,7 +93,7 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None),c
         raise HTTPException(401,'Webhook token inválido')
     sid='wa-'+hashlib.sha256(body.sender.encode()).hexdigest()[:20]
     with db() as c:
-        cursor=c.execute("""INSERT OR IGNORE INTO outbox_events
+        cursor=c.execute("""INSERT INTO outbox_events
             (event_id,sender,session_id,message_text,channel)
             VALUES(?,?,?,?,?)""",(body.event_id,body.sender,sid,body.text,channel))
         row=c.execute("SELECT status FROM outbox_events WHERE event_id=?",(body.event_id,)).fetchone()
