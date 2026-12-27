@@ -24,7 +24,9 @@ def db():
 def init():
     with db() as c:
         c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
-        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
+        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, status TEXT NOT NULL DEFAULT \'completed\', created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
+        event_columns={row['name'] for row in c.execute('PRAGMA table_info(events)').fetchall()}
+        if 'status' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'")
         c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
 def require_app_token(x_api_token:str|None=Header(default=None)):
     if APP_ENV != 'production': return
@@ -98,17 +100,26 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
     if not expected: raise HTTPException(503,'Autenticação do webhook não configurada')
     if not x_webhook_token or not hmac.compare_digest(x_webhook_token,expected):
         raise HTTPException(401,'Webhook token inválido')
-    with db() as c:
-        existing=c.execute('select response from events where event_id=?',(body.event_id,)).fetchone()
-        if existing:
-            cached=json.loads(existing['response']); cached['duplicate']=True; return cached
     sid='wa-'+hashlib.sha256(body.sender.encode()).hexdigest()[:20]
-    answer,mode=await run_agent(body.text,sid); result={'event_id':body.event_id,'reply':answer,'session_id':sid,'mode':mode,'duplicate':False}
+    # Reserva atômica: a chave primária evita processamento concorrente duplicado.
     with db() as c:
-        c.execute('insert or ignore into events(event_id,response) values(?,?)',(body.event_id,json.dumps(result,ensure_ascii=False)))
-        c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
-        c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
-    return result
+        cursor=c.execute('insert or ignore into events(event_id,response,status) values(?,?,?)',(body.event_id,'{}','processing'))
+        if cursor.rowcount == 0:
+            existing=c.execute('select response,status from events where event_id=?',(body.event_id,)).fetchone()
+            if existing and existing['status']=='completed':
+                cached=json.loads(existing['response']); cached['duplicate']=True; return cached
+            raise HTTPException(202,'Evento já está sendo processado')
+    try:
+        answer,mode=await run_agent(body.text,sid)
+        result={'event_id':body.event_id,'reply':answer,'session_id':sid,'mode':mode,'duplicate':False}
+        with db() as c:
+            c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
+            c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
+            c.execute('update events set response=?,status=? where event_id=?',(json.dumps(result,ensure_ascii=False),'completed',body.event_id))
+        return result
+    except Exception:
+        with db() as c: c.execute("update events set status='failed' where event_id=?",(body.event_id,))
+        raise
 @app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
     with db() as c: rows=c.execute('select role,content,created_at from messages where session_id=? order by id desc limit 50',(session_id,)).fetchall()
