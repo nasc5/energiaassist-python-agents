@@ -124,3 +124,15 @@ def test_concurrent_workers_claim_distinct_events():
     ids=[event['event_id'] for event in claimed if event]
     assert len(ids)==8
     assert len(set(ids))==8
+
+
+def test_schema_migration_is_versioned_and_queue_metrics_are_exposed():
+    with TestClient(app) as client:
+        with agent_module.db() as con:
+            rows=con.execute("SELECT version,name FROM schema_migrations ORDER BY version").fetchall()
+        assert rows and rows[0]["version"] == 1
+        assert rows[0]["name"] == "initial_shared_schema"
+        metrics=client.get("/metrics/").text
+        assert "energiaassist_outbox_events" in metrics
+        assert 'status="pending"' in metrics
+        assert 'status="dead"' in metrics
