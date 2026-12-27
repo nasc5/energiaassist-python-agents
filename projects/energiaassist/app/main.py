@@ -155,10 +155,7 @@ async def whatsapp_webhook(request:Request,x_hub_signature_256:str|None=Header(d
     except (KeyError,IndexError,TypeError,json.JSONDecodeError):
         raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
     body=WebhookIn(event_id=event_id,sender=sender,text=message_text)
-    result=await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'))
-    if not result.get('duplicate'): result['delivery']=await send_whatsapp_message(sender,result['reply'])
-    else: result['delivery']={'status':'skipped_duplicate'}
-    return result
+    return await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'),channel='whatsapp')
 async def send_whatsapp_message(recipient:str,text:str)->dict:
     token=os.getenv('WHATSAPP_ACCESS_TOKEN'); phone_id=os.getenv('WHATSAPP_PHONE_NUMBER_ID')
     if not token or not phone_id: return {'status':'not_configured','detail':'Configure WHATSAPP_ACCESS_TOKEN e WHATSAPP_PHONE_NUMBER_ID para habilitar envio.'}
