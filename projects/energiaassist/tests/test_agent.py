@@ -1,13 +1,21 @@
-import os, uuid, hashlib, hmac, json
+import hashlib
+import hmac
+import json
+import os
+import uuid
 
 os.environ['DATABASE_URL']=os.getenv('TEST_DATABASE_URL','')
 os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
 os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
 from fastapi.testclient import TestClient
 import projects.energiaassist.app.main as agent_module
-from projects.energiaassist.app.database import IS_POSTGRES
 from projects.energiaassist.app.main import app
 
+
+
+def clear_outbox():
+    with agent_module.db() as con:
+        con.execute("DELETE FROM outbox_events")
 
 
 def test_chat_greeting_and_history():
@@ -19,6 +27,7 @@ def test_chat_greeting_and_history():
 
 
 def test_webhook_is_durably_queued_and_idempotent():
+    clear_outbox()
     body={'event_id':'event-12345','sender':'contact-1','text':'Preciso registrar solicitação'}
     with TestClient(app) as client:
         a=client.post('/webhooks/messages',headers={'x-webhook-token':'webhook-test-secret'},json=body)
@@ -61,8 +70,9 @@ def test_whatsapp_signature_validation(monkeypatch):
 
 
 def test_worker_claims_and_processes_outbox_event(monkeypatch):
+    clear_outbox()
     import asyncio
-    import projects.energiaassist.app.worker as worker
+    from projects.energiaassist.app import worker
     async def fake_agent(message, session_id):
         return 'Resposta processada', 'test'
     monkeypatch.setattr(worker, 'run_agent', fake_agent)
@@ -81,10 +91,10 @@ def test_worker_claims_and_processes_outbox_event(monkeypatch):
 
 
 def test_worker_reclaims_expired_lease():
+    clear_outbox()
     import projects.energiaassist.app.worker as worker
-    with TestClient(app):
-        with agent_module.db() as con:
-            if agent_module.IS_POSTGRES:
+    with TestClient(app), agent_module.db() as con:
+            if IS_POSTGRES:
                 con.execute("""insert into outbox_events
                     (event_id,sender,session_id,message_text,status,attempts,locked_until)
                     values(?,?,?,?, 'processing',1,CURRENT_TIMESTAMP - INTERVAL '1 minute')""",
@@ -110,6 +120,7 @@ def test_readiness_and_prometheus_metrics():
 
 
 def test_concurrent_workers_claim_distinct_events():
+    clear_outbox()
     from concurrent.futures import ThreadPoolExecutor
     import projects.energiaassist.app.worker as worker
     prefix='parallel-'+uuid.uuid4().hex
