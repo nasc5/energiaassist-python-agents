@@ -2,44 +2,50 @@
 
 A FastAPI demonstration of a tool-using assistant for energy-sector queries. It combines deterministic local tools with an optional OpenAI-compatible model endpoint, session history and webhook handling.
 
-## Features
-- Chat endpoint with evidence-oriented responses.
-- Local aggregate query tool and demonstration service-request tool.
-- Optional model tool-calling adapter.
-- Durable SQLite outbox for inbound webhook events, with a separately runnable worker.
-- Atomic event deduplication, processing leases, bounded retries, exponential backoff and dead-letter state.
-- WhatsApp Cloud API signature verification and asynchronous outbound delivery.
+## Architecture
+- PostgreSQL is the shared store for sessions, requests and the durable webhook outbox.
+- A separate worker claims events using PostgreSQL `FOR UPDATE SKIP LOCKED`; multiple worker replicas can run concurrently.
+- SQLite remains available for local development and tests.
+- Prometheus metrics are exposed at `/metrics/`; readiness is exposed at `/ready`.
+- Optional OpenTelemetry tracing instruments FastAPI and outbound HTTPX calls when an OTLP/HTTP endpoint is configured.
 
-## Run locally
-Use Python 3.11+.
+## Run with Docker Compose
+```bash
+cp .env.example .env
+# Set APP_API_TOKEN, WEBHOOK_TOKEN and POSTGRES_PASSWORD.
+docker compose up --build
+```
+Scale workers on the same PostgreSQL database:
+```bash
+docker compose up --scale worker=3
+```
 
+## Local development
+Use Python 3.11+:
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pip install -e .
 uvicorn projects.energiaassist.app.main:app --reload --port 8020
+pytest -q
 ```
-
-Run the worker in a second terminal using the same `ENERGIAASSIST_DB`:
+Without `DATABASE_URL`, the application uses SQLite at `ENERGIAASSIST_DB`. Run the worker in a second terminal using the same database configuration:
 ```bash
 python -m projects.energiaassist.app.worker
 ```
 
-Or run API and worker together with Docker Compose:
+## Existing SQLite data migration
+Back up the SQLite file first. Start PostgreSQL, set `DATABASE_URL` and `SQLITE_SOURCE`, then run:
 ```bash
-cp .env.example .env
-# Set APP_API_TOKEN and WEBHOOK_TOKEN before starting.
-docker compose up --build
+python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres
 ```
-
-Webhook requests are accepted with HTTP 202 after the event is persisted. The worker generates the response and, for WhatsApp events, sends it through the configured Meta Cloud API. Configure integrations only through environment variables; see `.env.example`.
+The utility copies messages, requests and outbox events idempotently and preserves the SQLite source. Verify row counts and application behavior before switching production traffic. It does not migrate the separate GridFlow data store.
 
 ## Delivery and scaling guarantees
-The outbox is persistent and retries transient failures with capped exponential backoff. A lease allows another worker to reclaim work after a crash. The design is **at-least-once**, not exactly-once: a crash after a provider accepts a WhatsApp message but before the database records completion can cause a repeated send. Tool side effects also need their own idempotency keys before enabling retries for non-idempotent external actions.
+The outbox provides **at-least-once**, not exactly-once delivery. A provider send can repeat if the worker crashes after provider acceptance but before the database records completion. External tool side effects require their own idempotency keys before being retried safely.
 
-The included SQLite backend is intended for a single host and shared local volume. SQLite serializes writers and is not the recommended coordination store for horizontally scaled hosts. For multi-host production, migrate the outbox and application state to PostgreSQL and claim jobs with `SELECT ... FOR UPDATE SKIP LOCKED`; add tenant isolation, rate limiting, metrics/tracing, retention controls and provider delivery reconciliation before public deployment.
+PostgreSQL coordinates concurrent workers across hosts. Add tenant isolation, rate limiting, retention controls, alerting and provider delivery reconciliation before public production exposure. Tracing is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`; metrics are available at `/metrics/`.
 
 Demo service requests are stored locally and are not sent to a real utility.
 
