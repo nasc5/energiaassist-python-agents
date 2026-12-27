@@ -6,14 +6,17 @@ import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import PlainTextResponse, JSONResponse
+from prometheus_client import Counter, Histogram, make_asgi_app
+import time, logging, secrets
 from pydantic import BaseModel, Field
 APP_ENV=os.getenv('APP_ENV','development').lower()
 ROOT=Path(__file__).resolve().parents[1]
 @asynccontextmanager
 async def lifespan(app):
     init()
+    configure_tracing()
     yield
-app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
+""
 def db():
     return connect()
 
