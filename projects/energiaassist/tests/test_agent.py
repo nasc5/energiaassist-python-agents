@@ -16,10 +16,9 @@ os.environ["ENERGIAASSIST_DB"] = str(
 
 from fastapi.testclient import TestClient
 
+import projects.energiaassist.app.main as agent_module
 from projects.energiaassist.app import worker
 from projects.energiaassist.app.database import IS_POSTGRES
-
-import projects.energiaassist.app.main as agent_module
 from projects.energiaassist.app.main import app
 
 
