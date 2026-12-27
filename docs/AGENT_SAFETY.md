@@ -11,3 +11,12 @@ Authenticate webhooks, verify provider signatures, deduplicate events, persist p
 
 ## Current implementation boundary
 The local prototype uses deterministic tools by default and an optional OpenAI-compatible endpoint. The demo token is not a substitute for Meta production signature verification. Do not expose the service publicly until authentication, rate limiting, signature validation, retention policy and abuse monitoring are implemented.
+
+
+## Implemented hardening in this branch
+- Production-mode API token dependency for chat and session-history endpoints.
+- Mandatory shared webhook token for the generic demonstration webhook.
+- HMAC SHA-256 verification of the raw Meta webhook body using `WHATSAPP_APP_SECRET`.
+- Tests for missing/invalid webhook tokens and valid/invalid Meta signatures.
+
+These controls do not replace provider-side configuration, HTTPS, rate limiting, tenant authorization, durable queueing or a formal privacy/retention policy.
