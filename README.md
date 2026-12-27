@@ -12,7 +12,7 @@ A FastAPI demonstration of a tool-using assistant for energy-sector queries. It 
 ## Run with Docker Compose
 ```bash
 cp .env.example .env
-# Set APP_API_TOKEN, WEBHOOK_TOKEN and POSTGRES_PASSWORD.
+# Set APP_API_TOKEN, WEBHOOK_TOKEN, POSTGRES_PASSWORD and DATABASE_URL. Keep the credentials in DATABASE_URL identical to POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_DB.
 docker compose up --build
 ```
 Scale workers on the same PostgreSQL database:
