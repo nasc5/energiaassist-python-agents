@@ -21,7 +21,7 @@ services:
     environment: &app-environment
       APP_ENV: ${APP_ENV:-production}
       APP_API_TOKEN: ${APP_API_TOKEN:?Set APP_API_TOKEN in .env}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-energiaassist}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-energiaassist}}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:?Set WEBHOOK_TOKEN in .env}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
