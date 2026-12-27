@@ -44,9 +44,12 @@ def init():
             available_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             locked_until TEXT,
             last_error TEXT,
+            result_text TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        outbox_columns={row['name'] for row in c.execute('PRAGMA table_info(outbox_events)').fetchall()}
+        if 'result_text' not in outbox_columns: c.execute('ALTER TABLE outbox_events ADD COLUMN result_text TEXT')
         c.execute("CREATE INDEX IF NOT EXISTS idx_outbox_ready ON outbox_events(status,available_at,locked_until,id)")
 def require_app_token(x_api_token:str|None=Header(default=None)):
     if APP_ENV != 'production': return
