@@ -116,7 +116,9 @@ async def process(event: dict):
                 answer = current[0]
             con.commit()
     if event["channel"] == "whatsapp":
-        await send_whatsapp_message(event["sender"], answer)
+        delivery = await send_whatsapp_message(event["sender"], answer)
+        if delivery.get("status") != "sent":
+            raise RuntimeError(f"WhatsApp delivery is not configured: {delivery.get('detail', 'unknown status')}")
     finish(event["event_id"], "delivered")
 
 
