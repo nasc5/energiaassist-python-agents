@@ -108,7 +108,11 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
             existing=c.execute('select response,status from events where event_id=?',(body.event_id,)).fetchone()
             if existing and existing['status']=='completed':
                 cached=json.loads(existing['response']); cached['duplicate']=True; return cached
-            raise HTTPException(202,'Evento já está sendo processado')
+            if existing and existing['status']=='failed':
+                retry=c.execute("update events set status='processing',response='{}' where event_id=? and status='failed'",(body.event_id,))
+                if retry.rowcount == 0: raise HTTPException(202,'Evento já está sendo processado')
+            else:
+                raise HTTPException(202,'Evento já está sendo processado')
     try:
         answer,mode=await run_agent(body.text,sid)
         result={'event_id':body.event_id,'reply':answer,'session_id':sid,'mode':mode,'duplicate':False}
