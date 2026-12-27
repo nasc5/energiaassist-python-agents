@@ -1,7 +1,9 @@
 import json
 import sqlite3
 
-from projects.energiaassist.scripts.migrate_sqlite_to_postgres import _migrate_legacy_events
+from projects.energiaassist.scripts.migrate_sqlite_to_postgres import (
+    _migrate_legacy_events,
+)
 
 
 class RecordingTarget:
