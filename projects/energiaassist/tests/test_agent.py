@@ -22,7 +22,6 @@ from projects.energiaassist.app.database import IS_POSTGRES
 from projects.energiaassist.app.main import app
 
 
-
 def clear_outbox():
     with agent_module.db() as con:
         con.execute("DELETE FROM outbox_events")
