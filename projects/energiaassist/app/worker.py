@@ -4,7 +4,13 @@ from __future__ import annotations
 import asyncio
 import os
 
-from projects.energiaassist.app.database import connect, initialize, open_pool, close_pool, IS_POSTGRES
+from projects.energiaassist.app.database import (
+    IS_POSTGRES,
+    close_pool,
+    connect,
+    initialize,
+    open_pool,
+)
 from projects.energiaassist.app.main import run_agent, send_whatsapp_message
 
 LEASE_SECONDS = int(os.getenv("OUTBOX_LEASE_SECONDS", "120"))
@@ -160,7 +166,7 @@ async def run_worker():
                 continue
             try:
                 await process(event)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - persist and retry failed jobs
                 retry(event, exc)
     finally:
         close_pool()
