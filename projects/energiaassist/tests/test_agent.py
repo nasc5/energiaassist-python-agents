@@ -28,6 +28,7 @@ def test_webhook_is_durably_queued_and_idempotent():
     with agent_module.db() as con:
         row=con.execute("select status,message_text from outbox_events where event_id=?",(body['event_id'],)).fetchone()
         assert row['status']=='pending' and row['message_text']==body['text']
+        con.execute('DELETE FROM outbox_events WHERE event_id=?',(body['event_id'],))
 
 
 def test_whatsapp_webhook_verification(monkeypatch):
