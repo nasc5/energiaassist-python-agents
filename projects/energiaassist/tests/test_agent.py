@@ -40,3 +40,12 @@ def test_whatsapp_signature_validation(monkeypatch):
         assert r.status_code==200, r.text
         bad=client.post('/webhooks/whatsapp',content=raw,headers={'content-type':'application/json','x-hub-signature-256':'sha256=invalid'})
         assert bad.status_code==401
+
+
+def test_webhook_returns_accepted_for_event_already_processing():
+    body={'event_id':'event-processing-123','sender':'contact-3','text':'Preciso de ajuda'}
+    with agent_module.db() as con:
+        con.execute("insert into events(event_id,response,status) values(?,?,?)",(body['event_id'],'{}','processing'))
+    with TestClient(app) as client:
+        response=client.post('/webhooks/messages',headers={'x-webhook-token':'webhook-test-secret'},json=body)
+        assert response.status_code==202
