@@ -24,9 +24,13 @@ def db():
 def init():
     with db() as c:
         c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
-        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, status TEXT NOT NULL DEFAULT \'completed\', created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
+        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, status TEXT NOT NULL DEFAULT \'completed\', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, lease_expires_at TEXT)')
         event_columns={row['name'] for row in c.execute('PRAGMA table_info(events)').fetchall()}
         if 'status' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'")
+        if 'updated_at' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN updated_at TEXT")
+        if 'lease_expires_at' not in event_columns: c.execute("ALTER TABLE events ADD COLUMN lease_expires_at TEXT")
+        c.execute("UPDATE events SET updated_at=COALESCE(updated_at,created_at,CURRENT_TIMESTAMP) WHERE updated_at IS NULL")
+        c.execute("UPDATE events SET lease_expires_at=datetime(COALESCE(updated_at,created_at,CURRENT_TIMESTAMP), '+5 minutes') WHERE status='processing' AND lease_expires_at IS NULL")
         c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
 def require_app_token(x_api_token:str|None=Header(default=None)):
     if APP_ENV != 'production': return
@@ -103,15 +107,25 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
     sid='wa-'+hashlib.sha256(body.sender.encode()).hexdigest()[:20]
     # Reserva atômica: a chave primária evita processamento concorrente duplicado.
     with db() as c:
-        cursor=c.execute('insert or ignore into events(event_id,response,status) values(?,?,?)',(body.event_id,'{}','processing'))
+        cursor=c.execute("""INSERT OR IGNORE INTO events
+            (event_id,response,status,created_at,updated_at,lease_expires_at)
+            VALUES(?,?,'processing',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,datetime('now','+5 minutes'))""",
+            (body.event_id,'{}'))
         if cursor.rowcount == 0:
-            existing=c.execute('select response,status from events where event_id=?',(body.event_id,)).fetchone()
+            existing=c.execute('select response,status,lease_expires_at from events where event_id=?',(body.event_id,)).fetchone()
             if existing and existing['status']=='completed':
                 cached=json.loads(existing['response']); cached['duplicate']=True; return cached
-            if existing and existing['status']=='failed':
-                retry=c.execute("update events set status='processing',response='{}' where event_id=? and status='failed'",(body.event_id,))
-                if retry.rowcount == 0: raise HTTPException(202,'Evento já está sendo processado')
-            else:
+            # A worker that crashed cannot reserve an event forever. Reclaim only
+            # after its lease expires; the conditional UPDATE keeps the claim atomic.
+            retry=c.execute("""UPDATE events
+                SET status='processing',response='{}',updated_at=CURRENT_TIMESTAMP,
+                    lease_expires_at=datetime('now','+5 minutes')
+                WHERE event_id=? AND (
+                    status='failed' OR
+                    (status='processing' AND lease_expires_at IS NOT NULL
+                     AND lease_expires_at < CURRENT_TIMESTAMP)
+                )""",(body.event_id,))
+            if retry.rowcount == 0:
                 raise HTTPException(202,'Evento já está sendo processado')
     try:
         answer,mode=await run_agent(body.text,sid)
@@ -119,10 +133,14 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
         with db() as c:
             c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
             c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
-            c.execute('update events set response=?,status=? where event_id=?',(json.dumps(result,ensure_ascii=False),'completed',body.event_id))
+            c.execute("""UPDATE events SET response=?,status='completed',
+                updated_at=CURRENT_TIMESTAMP,lease_expires_at=NULL WHERE event_id=?""",
+                (json.dumps(result,ensure_ascii=False),body.event_id))
         return result
     except Exception:
-        with db() as c: c.execute("update events set status='failed' where event_id=?",(body.event_id,))
+        with db() as c: c.execute("""UPDATE events SET status='failed',
+            updated_at=CURRENT_TIMESTAMP,lease_expires_at=NULL
+            WHERE event_id=? AND status='processing'""",(body.event_id,))
         raise
 @app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
