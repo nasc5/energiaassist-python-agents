@@ -1,9 +1,11 @@
 import os, uuid, hashlib, hmac, json
 
+os.environ.pop('DATABASE_URL', None)
 os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
 os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
 from fastapi.testclient import TestClient
 import projects.energiaassist.app.main as agent_module
+from projects.energiaassist.app.database import IS_POSTGRES
 from projects.energiaassist.app.main import app
 
 
@@ -77,7 +79,6 @@ def test_worker_claims_and_processes_outbox_event(monkeypatch):
 
 def test_worker_reclaims_expired_lease():
     import projects.energiaassist.app.worker as worker
-    worker.DB = agent_module.DB
     with TestClient(app):
         with agent_module.db() as con:
             if agent_module.IS_POSTGRES:
