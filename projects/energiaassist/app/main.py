@@ -1,7 +1,7 @@
 from __future__ import annotations
 import hashlib, hmac, json, os, sqlite3, uuid
 from contextlib import asynccontextmanager
-from projects.energiaassist.app.database import connect, initialize, IS_POSTGRES
+from projects.energiaassist.app.database import connect, initialize
 import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
@@ -120,6 +120,15 @@ async def run_agent(message:str,session_id:str)->tuple[str,str]:
         return final,'llm_tool_calling'
 @app.get('/health')
 def health(): return {'status':'ok','service':'energiaassist'}
+@app.get('/ready')
+def ready():
+    try:
+        with db() as con:
+            con.execute('SELECT 1').fetchone()
+        return {'status':'ready','database':'reachable'}
+    except Exception:
+        logger.exception('readiness_check_failed')
+        raise HTTPException(503,'Banco de dados indisponível')
 @app.post('/agent/chat',dependencies=[Depends(require_app_token)])
 async def chat(body:ChatIn):
     answer,mode=await run_agent(body.message,body.session_id)
