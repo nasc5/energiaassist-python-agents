@@ -8,8 +8,6 @@ from __future__ import annotations
 import asyncio
 import os
 import sqlite3
-import time
-from pathlib import Path
 
 from projects.energiaassist.app.main import DB, init, run_agent, send_whatsapp_message
 
@@ -100,7 +98,7 @@ async def process(event: dict):
         ).fetchone()
     answer = row["result_text"] if row else None
     if answer is None:
-        answer, mode = await run_agent(event["message_text"], event["session_id"])
+        answer, _ = await run_agent(event["message_text"], event["session_id"])
         with sqlite3.connect(DB, timeout=30) as con:
             con.execute("BEGIN IMMEDIATE")
             current = con.execute(
