@@ -1,6 +1,6 @@
 import os, uuid, hashlib, hmac, json
 
-os.environ.pop('DATABASE_URL', None)
+os.environ['DATABASE_URL']=os.getenv('TEST_DATABASE_URL','')
 os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
 os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
 from fastapi.testclient import TestClient
@@ -93,3 +93,31 @@ def test_worker_reclaims_expired_lease():
                     ('event-expired-123','sender','session','Olá'))
     claimed=worker.claim_one()
     assert claimed and claimed['event_id']=='event-expired-123' and claimed['attempts']==2
+
+
+
+def test_readiness_and_prometheus_metrics():
+    with TestClient(app) as client:
+        ready=client.get('/ready')
+        assert ready.status_code==200 and ready.json()['status']=='ready'
+        client.get('/health')
+        metrics=client.get('/metrics/')
+        assert metrics.status_code==200
+        assert 'energiaassist_http_requests_total' in metrics.text
+
+
+def test_concurrent_workers_claim_distinct_events():
+    from concurrent.futures import ThreadPoolExecutor
+    import projects.energiaassist.app.worker as worker
+    prefix='parallel-'+uuid.uuid4().hex
+    with agent_module.db() as con:
+        for index in range(8):
+            con.execute(
+                "INSERT INTO outbox_events(event_id,sender,session_id,message_text) VALUES(?,?,?,?)",
+                (f'{prefix}-{index}','sender','session','Olá'),
+            )
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        claimed=list(pool.map(lambda _: worker.claim_one(),range(8)))
+    ids=[event['event_id'] for event in claimed if event]
+    assert len(ids)==8
+    assert len(set(ids))==8
