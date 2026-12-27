@@ -1,5 +1,6 @@
 import os, uuid, hashlib, hmac, json
-os.environ['WEBHOOK_TOKEN']='webhook-test-secret'\nos.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
+os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
+os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
 from fastapi.testclient import TestClient
 from projects.energiaassist.app.main import app
 import projects.energiaassist.app.main as agent_module
