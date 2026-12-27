@@ -1,15 +1,31 @@
 from __future__ import annotations
-import hashlib, hmac, json, os, sqlite3, uuid
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import secrets
+import sqlite3
+import time
+import uuid
 from contextlib import asynccontextmanager
-from projects.energiaassist.app.database import connect, initialize, open_pool, close_pool
-import httpx
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
-from fastapi.responses import PlainTextResponse, JSONResponse
-from prometheus_client import Counter, Histogram, make_asgi_app, CollectorRegistry
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+from prometheus_client import CollectorRegistry, Counter, Histogram, make_asgi_app
 from prometheus_client.core import GaugeMetricFamily
-import time, logging, secrets
 from pydantic import BaseModel, Field
+
+from projects.energiaassist.app.database import (
+    close_pool,
+    connect,
+    initialize,
+    open_pool,
+)
+
 APP_ENV=os.getenv('APP_ENV','development').lower()
 ROOT=Path(__file__).resolve().parents[1]
 class OutboxMetricsCollector:
@@ -78,9 +94,9 @@ def configure_tracing():
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
     provider=TracerProvider(resource=Resource.create({'service.name':'energiaassist-api'}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
