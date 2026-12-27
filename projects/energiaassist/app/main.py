@@ -1,25 +1,54 @@
 from __future__ import annotations
 import hashlib, hmac, json, os, sqlite3, uuid
 from contextlib import asynccontextmanager
-from projects.energiaassist.app.database import connect, initialize
+from projects.energiaassist.app.database import connect, initialize, open_pool, close_pool
 import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import PlainTextResponse, JSONResponse
-from prometheus_client import Counter, Histogram, make_asgi_app
+from prometheus_client import Counter, Histogram, make_asgi_app, CollectorRegistry
+from prometheus_client.core import GaugeMetricFamily
 import time, logging, secrets
 from pydantic import BaseModel, Field
 APP_ENV=os.getenv('APP_ENV','development').lower()
 ROOT=Path(__file__).resolve().parents[1]
+class OutboxMetricsCollector:
+    """Expose durable queue depth from the shared database, including worker replicas."""
+
+    def collect(self):
+        metric = GaugeMetricFamily(
+            'energiaassist_outbox_events',
+            'Outbox events grouped by durable processing status',
+            labels=['status'],
+        )
+        try:
+            with connect() as con:
+                rows = con.execute(
+                    "SELECT status, COUNT(*) AS total FROM outbox_events GROUP BY status"
+                ).fetchall()
+            counts = {row['status']: row['total'] for row in rows}
+            for status in ('pending', 'processing', 'delivered', 'dead'):
+                metric.add_metric([status], counts.get(status, 0))
+        except Exception:
+            logger.exception('outbox_metrics_collection_failed')
+        yield metric
+
+metrics_registry = CollectorRegistry()
+metrics_registry.register(OutboxMetricsCollector())
+
 @asynccontextmanager
 async def lifespan(app):
+    open_pool()
     init()
     configure_tracing()
-    yield
+    try:
+        yield
+    finally:
+        close_pool()
 app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
-REQUESTS=Counter('energiaassist_http_requests_total','HTTP requests',['method','route','status'])
-LATENCY=Histogram('energiaassist_http_request_duration_seconds','HTTP request latency',['method','route'])
-app.mount('/metrics',make_asgi_app())
+REQUESTS=Counter('energiaassist_http_requests_total','HTTP requests',['method','route','status'],registry=metrics_registry)
+LATENCY=Histogram('energiaassist_http_request_duration_seconds','HTTP request latency',['method','route'],registry=metrics_registry)
+app.mount('/metrics',make_asgi_app(registry=metrics_registry))
 logger=logging.getLogger('energiaassist')
 @app.middleware('http')
 async def observe_requests(request: Request, call_next):
