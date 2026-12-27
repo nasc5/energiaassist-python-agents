@@ -1,16 +1,22 @@
 import hashlib
 import hmac
+import asyncio
 import json
 import os
+import tempfile
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+from fastapi.testclient import TestClient
+
+import projects.energiaassist.app.main as agent_module
+from projects.energiaassist.app import worker
+from projects.energiaassist.app.database import IS_POSTGRES
+from projects.energiaassist.app.main import app
 
 os.environ['DATABASE_URL']=os.getenv('TEST_DATABASE_URL','')
 os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
-os.environ['ENERGIAASSIST_DB']=f'/tmp/energiaassist-test-{uuid.uuid4().hex}.sqlite3'
-from fastapi.testclient import TestClient
-import projects.energiaassist.app.main as agent_module
-from projects.energiaassist.app.database import IS_POSTGRES
-from projects.energiaassist.app.main import app
+os.environ['ENERGIAASSIST_DB'] = str(tempfile.gettempdir() + f'/energiaassist-test-{uuid.uuid4().hex}.sqlite3')
 
 
 
@@ -72,8 +78,6 @@ def test_whatsapp_signature_validation(monkeypatch):
 
 def test_worker_claims_and_processes_outbox_event(monkeypatch):
     clear_outbox()
-    import asyncio
-    from projects.energiaassist.app import worker
     async def fake_agent(message, session_id):
         return 'Resposta processada', 'test'
     monkeypatch.setattr(worker, 'run_agent', fake_agent)
@@ -93,7 +97,6 @@ def test_worker_claims_and_processes_outbox_event(monkeypatch):
 
 def test_worker_reclaims_expired_lease():
     clear_outbox()
-    import projects.energiaassist.app.worker as worker
     with TestClient(app), agent_module.db() as con:
             if IS_POSTGRES:
                 con.execute("""insert into outbox_events
@@ -122,8 +125,6 @@ def test_readiness_and_prometheus_metrics():
 
 def test_concurrent_workers_claim_distinct_events():
     clear_outbox()
-    from concurrent.futures import ThreadPoolExecutor
-    import projects.energiaassist.app.worker as worker
     prefix='parallel-'+uuid.uuid4().hex
     with agent_module.db() as con:
         for index in range(8):
