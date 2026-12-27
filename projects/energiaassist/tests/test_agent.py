@@ -7,16 +7,19 @@ import tempfile
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+# Configure an isolated database before importing application modules.
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "")
+os.environ["WEBHOOK_TOKEN"] = "webhook-test-secret"
+os.environ["ENERGIAASSIST_DB"] = str(
+    tempfile.gettempdir() + f"/energiaassist-test-{uuid.uuid4().hex}.sqlite3"
+)
+
 from fastapi.testclient import TestClient
 
 import projects.energiaassist.app.main as agent_module
 from projects.energiaassist.app import worker
 from projects.energiaassist.app.database import IS_POSTGRES
 from projects.energiaassist.app.main import app
-
-os.environ['DATABASE_URL']=os.getenv('TEST_DATABASE_URL','')
-os.environ['WEBHOOK_TOKEN']='webhook-test-secret'
-os.environ['ENERGIAASSIST_DB'] = str(tempfile.gettempdir() + f'/energiaassist-test-{uuid.uuid4().hex}.sqlite3')
 
 
 
