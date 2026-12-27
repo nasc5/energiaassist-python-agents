@@ -24,8 +24,8 @@ def claim_one():
                         (status='processing' AND locked_until < CURRENT_TIMESTAMP)
                     )
                     ORDER BY id
-                    FOR UPDATE SKIP LOCKED
                     LIMIT 1
+                    FOR UPDATE SKIP LOCKED
                 )
                 UPDATE outbox_events AS job
                 SET status='processing', attempts=job.attempts+1,
