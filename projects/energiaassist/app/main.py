@@ -1,12 +1,12 @@
 from __future__ import annotations
-import hashlib, json, os, sqlite3, uuid
+import hashlib, hmac, json, os, sqlite3, uuid
 from contextlib import asynccontextmanager, contextmanager
 import httpx
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Header, Query
+from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
-ROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
+APP_ENV=os.getenv('APP_ENV','development').lower()\nROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
 @asynccontextmanager
 async def lifespan(app):
     init()
@@ -25,6 +25,13 @@ def init():
         c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
         c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
         c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+def require_app_token(x_api_token:str|None=Header(default=None)):
+    if APP_ENV != 'production': return
+    expected=os.getenv('APP_API_TOKEN','')
+    if not expected: raise HTTPException(503,'Autenticação da API não configurada')
+    if not x_api_token or not hmac.compare_digest(x_api_token,expected):
+        raise HTTPException(401,'Token de API inválido')
+
 class ChatIn(BaseModel):
     session_id:str=Field(min_length=1,max_length=80)
     message:str=Field(min_length=2,max_length=2000)
@@ -77,7 +84,7 @@ async def run_agent(message:str,session_id:str)->tuple[str,str]:
         return final,'llm_tool_calling'
 @app.get('/health')
 def health(): return {'status':'ok','service':'energiaassist'}
-@app.post('/agent/chat')
+@app.post('/agent/chat',dependencies=[Depends(require_app_token)])
 async def chat(body:ChatIn):
     answer,mode=await run_agent(body.message,body.session_id)
     with db() as c:
@@ -99,7 +106,7 @@ async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
         c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
         c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
     return result
-@app.get('/sessions/{session_id}')
+@app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
     with db() as c: rows=c.execute('select role,content,created_at from messages where session_id=? order by id desc limit 50',(session_id,)).fetchall()
     return {'session_id':session_id,'messages':[dict(r) for r in reversed(rows)]}
@@ -113,7 +120,7 @@ async def whatsapp_webhook(payload:dict):
     try:
         value=payload['entry'][0]['changes'][0]['value']; message=value['messages'][0]
         sender=message['from']; text=message['text']['body']; event_id=message['id']
-    except (KeyError,IndexError,TypeError): raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
+    except (KeyError,IndexError,TypeError,json.JSONDecodeError): raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
     body=WebhookIn(event_id=event_id,sender=sender,text=text)
     result=await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'))
     if not result.get('duplicate'): result['delivery']=await send_whatsapp_message(sender,result['reply'])
