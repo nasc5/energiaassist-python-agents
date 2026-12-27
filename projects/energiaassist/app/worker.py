@@ -84,16 +84,37 @@ def retry(event: dict, exc: Exception):
 
 
 async def process(event: dict):
-    answer, mode = await run_agent(event["message_text"], event["session_id"])
     with sqlite3.connect(DB, timeout=30) as con:
-        con.execute(
-            "INSERT INTO messages(session_id,role,content) VALUES(?,?,?)",
-            (event["session_id"], "user", event["message_text"]),
-        )
-        con.execute(
-            "INSERT INTO messages(session_id,role,content) VALUES(?,?,?)",
-            (event["session_id"], "assistant", answer),
-        )
+        con.row_factory = sqlite3.Row
+        row = con.execute(
+            "SELECT result_text FROM outbox_events WHERE event_id=?",
+            (event["event_id"],),
+        ).fetchone()
+    answer = row["result_text"] if row else None
+    if answer is None:
+        answer, mode = await run_agent(event["message_text"], event["session_id"])
+        with sqlite3.connect(DB, timeout=30) as con:
+            con.execute("BEGIN IMMEDIATE")
+            current = con.execute(
+                "SELECT result_text FROM outbox_events WHERE event_id=?",
+                (event["event_id"],),
+            ).fetchone()
+            if current and current[0] is None:
+                con.execute(
+                    "INSERT INTO messages(session_id,role,content) VALUES(?,?,?)",
+                    (event["session_id"], "user", event["message_text"]),
+                )
+                con.execute(
+                    "INSERT INTO messages(session_id,role,content) VALUES(?,?,?)",
+                    (event["session_id"], "assistant", answer),
+                )
+                con.execute(
+                    "UPDATE outbox_events SET result_text=?,updated_at=CURRENT_TIMESTAMP WHERE event_id=?",
+                    (answer, event["event_id"]),
+                )
+            elif current:
+                answer = current[0]
+            con.commit()
     if event["channel"] == "whatsapp":
         await send_whatsapp_message(event["sender"], answer)
     finish(event["event_id"], "delivered")
