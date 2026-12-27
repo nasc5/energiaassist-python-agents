@@ -108,7 +108,6 @@ def _migration_001(con):
             created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
     else:
-        con.execute("PRAGMA journal_mode=WAL")
         con.execute("""CREATE TABLE IF NOT EXISTS messages(
             id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content TEXT,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
@@ -140,6 +139,8 @@ MIGRATIONS = ((1, "initial_shared_schema", _migration_001),)
 def initialize():
     """Apply ordered, idempotent schema migrations once per database."""
     with connect() as con:
+        if not IS_POSTGRES:
+            con.execute("PRAGMA journal_mode=WAL")
         if IS_POSTGRES:
             con.execute("""CREATE TABLE IF NOT EXISTS schema_migrations(
                 version INTEGER PRIMARY KEY, name TEXT NOT NULL,
