@@ -56,6 +56,8 @@ def test_whatsapp_signature_validation(monkeypatch):
         assert r.status_code==202, r.text
         bad=client.post('/webhooks/whatsapp',content=raw,headers={'content-type':'application/json','x-hub-signature-256':'sha256=invalid'})
         assert bad.status_code==401
+    with agent_module.db() as con:
+        con.execute('DELETE FROM outbox_events WHERE event_id=?',('wamid.signature-test',))
 
 
 def test_worker_claims_and_processes_outbox_event(monkeypatch):
