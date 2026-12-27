@@ -15,7 +15,7 @@ async def lifespan(app):
 app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
 @contextmanager
 def db():
-    DB.parent.mkdir(parents=True,exist_ok=True); con=sqlite3.connect(DB); con.row_factory=sqlite3.Row
+    DB.parent.mkdir(parents=True,exist_ok=True); con=sqlite3.connect(DB,timeout=30); con.execute('PRAGMA busy_timeout=30000'); con.row_factory=sqlite3.Row
     try:
         yield con; con.commit()
     except Exception:
@@ -23,6 +23,7 @@ def db():
     finally: con.close()
 def init():
     with db() as c:
+        c.execute('PRAGMA journal_mode=WAL')
         c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
         c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, status TEXT NOT NULL DEFAULT \'completed\', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, lease_expires_at TEXT)')
         event_columns={row['name'] for row in c.execute('PRAGMA table_info(events)').fetchall()}
