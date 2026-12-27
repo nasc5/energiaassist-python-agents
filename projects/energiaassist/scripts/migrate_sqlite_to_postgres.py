@@ -33,7 +33,7 @@ def _migrate_legacy_events(source: sqlite3.Connection, target) -> int:
     for optional in ("response", "status", "created_at", "updated_at"):
         if optional in columns:
             selected.append(optional)
-    rows = source.execute(f"SELECT {','.join(selected)} FROM events").fetchall()
+    rows = source.execute(f"SELECT {','.join(selected)} FROM events").fetchall()  # nosec B608 - selected columns are allowlisted
     migrated = 0
 
     for row in rows:
@@ -101,13 +101,13 @@ def migrate():
                 selected = [column for column in columns if column in source_columns]
                 if not selected:
                     continue
-                rows = source.execute(f"SELECT {','.join(selected)} FROM {table}").fetchall()
+                rows = source.execute(f"SELECT {','.join(selected)} FROM {table}").fetchall()  # nosec B608 - table/columns come from static migration definitions
                 if not rows:
                     continue
                 names = ",".join(selected)
                 placeholders = ",".join(["%s"] * len(selected))
                 conflict = "event_id" if table == "outbox_events" else "id"
-                sql = f"INSERT INTO {table} ({names}) VALUES ({placeholders}) ON CONFLICT ({conflict}) DO NOTHING"
+                sql = f"INSERT INTO {table} ({names}) VALUES ({placeholders}) ON CONFLICT ({conflict}) DO NOTHING"  # nosec B608 - identifiers are selected from static allowlists
                 target.executemany(sql, [tuple(row[column] for column in selected) for row in rows])
                 print(f"{table}: {len(rows)} row(s) scanned")
 
@@ -117,7 +117,7 @@ def migrate():
 
             for table in ("messages", "outbox_events"):
                 target.execute(
-                    "SELECT setval(pg_get_serial_sequence(%s,'id'), "
+                    "SELECT setval(pg_get_serial_sequence(%s,'id'), "  # nosec B608 - table is a fixed internal allowlist
                     "GREATEST(COALESCE((SELECT MAX(id) FROM " + table + "),1),1), true)",
                     (table,),
                 )
