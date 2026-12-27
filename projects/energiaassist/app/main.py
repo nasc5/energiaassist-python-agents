@@ -6,7 +6,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
-APP_ENV=os.getenv('APP_ENV','development').lower()\nROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
+APP_ENV=os.getenv('APP_ENV','development').lower()
+ROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
 @asynccontextmanager
 async def lifespan(app):
     init()
