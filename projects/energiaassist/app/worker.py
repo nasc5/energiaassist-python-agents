@@ -24,6 +24,14 @@ def claim_one():
     con.row_factory = sqlite3.Row
     try:
         con.execute("BEGIN IMMEDIATE")
+        con.execute(
+            """UPDATE outbox_events SET status='dead',
+               last_error=COALESCE(last_error,'Processing lease expired at max attempts'),
+               locked_until=NULL,updated_at=CURRENT_TIMESTAMP
+               WHERE status='processing' AND attempts>=?
+                 AND locked_until < CURRENT_TIMESTAMP""",
+            (MAX_ATTEMPTS,),
+        )
         row = con.execute(
             """SELECT * FROM outbox_events
                WHERE attempts < ? AND (
