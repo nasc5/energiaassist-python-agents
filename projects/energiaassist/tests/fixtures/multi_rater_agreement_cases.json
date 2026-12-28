@@ -1,0 +1,56 @@
+[
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-1",
+    "reviewer_id": "revisor-a",
+    "label": "supported"
+  },
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-1",
+    "reviewer_id": "revisor-b",
+    "label": "supported"
+  },
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-1",
+    "reviewer_id": "revisor-c",
+    "label": "supported"
+  },
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-2",
+    "reviewer_id": "revisor-a",
+    "label": "contradicted"
+  },
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-2",
+    "reviewer_id": "revisor-b",
+    "label": "contradicted"
+  },
+  {
+    "document_id": "norma-1",
+    "unit_id": "claim-2",
+    "reviewer_id": "revisor-c",
+    "label": "supported"
+  },
+  {
+    "document_id": "norma-2",
+    "unit_id": "claim-3",
+    "reviewer_id": "revisor-a",
+    "label": "insufficient_evidence"
+  },
+  {
+    "document_id": "norma-2",
+    "unit_id": "claim-3",
+    "reviewer_id": "revisor-b",
+    "label": "insufficient_evidence"
+  },
+  {
+    "document_id": "norma-2",
+    "unit_id": "claim-3",
+    "reviewer_id": "revisor-c",
+    "label": "insufficient_evidence"
+  }
+]
