@@ -141,6 +141,37 @@ def evaluate_multi_rater_agreement(
     distribution = Counter(
         label for ratings in units.values() for label in ratings.values()
     )
+    reviewer_prevalence = {}
+    total_ratings = sum(distribution.values())
+    pooled_prevalence = {
+        label: distribution[label] / total_ratings if total_ratings else None
+        for label in labels
+    }
+    for reviewer in sorted(reviewer_count):
+        reviewer_labels = [
+            rating
+            for ratings in units.values()
+            for current_reviewer, rating in ratings.items()
+            if current_reviewer == reviewer
+        ]
+        reviewer_counts = Counter(reviewer_labels)
+        reviewer_total = len(reviewer_labels)
+        reviewer_prevalence[reviewer] = {
+            "rating_count": reviewer_total,
+            "label_counts": {
+                label: reviewer_counts[label] for label in labels
+            },
+            "label_proportions": {
+                label: reviewer_counts[label] / reviewer_total
+                for label in labels
+            } if reviewer_total else {},
+            "difference_from_pooled_percentage_points": {
+                label: 100 * (
+                    reviewer_counts[label] / reviewer_total - pooled_prevalence[label]
+                )
+                for label in labels
+            } if reviewer_total else {},
+        }
     by_category = {}
     for category in sorted(set(categories.values())):
         category_units = {
@@ -195,6 +226,7 @@ def evaluate_multi_rater_agreement(
         "fleiss_kappa": _fleiss(units, labels),
         "krippendorff_alpha_nominal": _krippendorff_alpha(units, labels),
         "by_category": by_category,
+        "reviewer_prevalence": reviewer_prevalence,
         "leave_one_reviewer_out": leave_one_reviewer_out,
         "interpretation": (
             "Agreement quantifies consistency among the sampled reviewers. "
@@ -288,5 +320,108 @@ def bootstrap_multi_rater_document_clusters(
             "Documents are resampled as clusters. The interval reflects only "
             "sampling uncertainty under this cluster bootstrap; few documents "
             "or strong between-document dependence can make it unstable."
+        ),
+    }
+
+
+def bootstrap_multi_rater_alpha_by_category(
+    annotations: list[dict[str, Any]],
+    *,
+    n_resamples: int = 2000,
+    confidence_level: float = 0.95,
+    seed: int = 2026,
+) -> dict[str, Any]:
+    """Estimate category-specific nominal alpha intervals by document bootstrap.
+
+    Documents are sampled within each category. All units and reviewer labels
+    from a sampled document remain together. Categories with fewer than two
+    documents or undefined alpha return an explicit undefined interval.
+    """
+    if not isinstance(annotations, list):
+        raise TypeError("annotations must be a list")
+    if isinstance(n_resamples, bool) or not isinstance(n_resamples, int) or n_resamples < 100:
+        raise ValueError("n_resamples must be an integer >= 100")
+    if isinstance(confidence_level, bool) or not isinstance(confidence_level, (int, float)) or not 0 < confidence_level < 1:
+        raise ValueError("confidence_level must be between 0 and 1")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an integer")
+    units, labels, _, categories = _validated_units(annotations)
+    del units, labels
+    document_categories: dict[str, str] = {}
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in annotations:
+        document_id = row.get("document_id")
+        if not isinstance(document_id, str) or not document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
+        unit_id = row.get("unit_id")
+        category = row.get("category", "unspecified")
+        if unit_id not in categories:
+            raise ValueError("Unknown unit category")
+        if document_id in document_categories and document_categories[document_id] != category:
+            raise ValueError("A document cannot belong to multiple categories")
+        document_categories[document_id] = category
+        grouped.setdefault(document_id, []).append(row)
+    rng = random.Random(seed)
+    reports = {}
+    for category in sorted(set(document_categories.values())):
+        documents = sorted(
+            doc for doc, doc_category in document_categories.items()
+            if doc_category == category
+        )
+        category_rows = [
+            row for doc in documents for row in grouped[doc]
+        ]
+        category_units, category_labels, _, _ = _validated_units(category_rows)
+        point = _krippendorff_alpha(category_units, category_labels)["estimate"]
+        estimates = []
+        undefined = 0
+        if len(documents) >= 2:
+            for _ in range(n_resamples):
+                sampled = []
+                for draw in range(len(documents)):
+                    selected = rng.choice(documents)
+                    for row in grouped[selected]:
+                        sampled.append({
+                            **row,
+                            "document_id": f"{selected}::draw-{draw}",
+                            "unit_id": f"{selected}::draw-{draw}::{row['unit_id']}",
+                        })
+                sampled_units, sampled_labels, _, _ = _validated_units(sampled)
+                value = _krippendorff_alpha(sampled_units, sampled_labels)["estimate"]
+                if value is None:
+                    undefined += 1
+                else:
+                    estimates.append(value)
+        else:
+            undefined = n_resamples
+        ordered = sorted(estimates)
+        if ordered:
+            tail = (1 - confidence_level) / 2
+            def quantile(probability: float) -> float:
+                position = (len(ordered) - 1) * probability
+                lower = int(position)
+                upper = min(lower + 1, len(ordered) - 1)
+                fraction = position - lower
+                return ordered[lower] * (1 - fraction) + ordered[upper] * fraction
+            interval = {"lower": quantile(tail), "upper": quantile(1 - tail)}
+        else:
+            interval = {"lower": None, "upper": None}
+        reports[category] = {
+            "document_count": len(documents),
+            "unit_count": len(category_units),
+            "estimate": point,
+            "percentile_interval": interval,
+            "valid_resamples": len(estimates),
+            "undefined_resamples": undefined,
+        }
+    return {
+        "n_resamples": n_resamples,
+        "confidence_level": confidence_level,
+        "seed": seed,
+        "by_category": reports,
+        "interpretation": (
+            "Each category is bootstrapped independently by whole documents. "
+            "Intervals are unstable with few independent documents and do not "
+            "correct selection bias or dependence between documents."
         ),
     }
