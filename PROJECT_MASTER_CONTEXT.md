@@ -1,0 +1,184 @@
+# Manual Mestre de Continuidade — Portfólio de Projetos do Setor Elétrico
+
+> **Documento de transferência de contexto entre conversas.** Atualizado em 27/12/2026 (horário local do projeto), com alterações mais recentes registradas até o commit `7e37382deccd7a33e83a7bad8c0d880a15ad30aa` e commits subsequentes descritos abaixo.  
+> **Finalidade:** permitir que um novo chat retome o trabalho sem depender de prints, cópia de mensagens ou memória implícita.
+
+## 1. Instruções essenciais para o próximo chat
+
+1. Leia este documento integralmente antes de propor ou executar alterações.
+2. Trabalhe diretamente nos quatro repositórios GitHub da conta `nasc5`, quando as ferramentas GitHub estiverem disponíveis.
+3. A usuária pode estar sem computador. Priorize tarefas que possam ser feitas e verificadas remotamente pelo GitHub.
+4. **Custo zero como regra:** não contratar, ativar, assinar, habilitar ou provisionar serviços, infraestrutura, planos, APIs pagas, instâncias, bancos gerenciados ou recursos que possam gerar cobrança sem autorização explícita da usuária. Preferir bibliotecas open-source, execução local, testes offline, serviços gratuitos e recursos já existentes.
+5. Não presumir que uma dependência opcional está instalada ou que um serviço externo está disponível. Integrações com MLflow, Optuna, SHAP, PostgreSQL/pgvector, Redis, OpenTelemetry e LLMs devem permanecer opcionais e desativadas por padrão quando aplicável.
+6. Nunca afirmar que testes, segurança, benchmark ou CI passaram sem consultar os resultados reais do commit correspondente. Distinguir código implementado, testes locais, testes automatizados e evidência empírica.
+7. Não inventar resultados, dados reais, fontes regulatórias, datas de vigência, métricas, mapas ou conclusões. Identificar dados sintéticos e exemplos simulados.
+8. Não fazer merge dos PRs, não remover o estado Draft e não publicar releases sem autorização expressa.
+9. Ao corrigir uma falha, inspecionar o log do job e o conteúdo do commit executado. Evitar repetir correções especulativas.
+10. Cada tranche deve terminar com: arquivos alterados, commits, testes/CI observados, limitações e próximo passo.
+
+## 2. Visão geral e objetivo do portfólio
+
+São quatro projetos independentes, mas complementares, voltados à análise estatística, engenharia de dados, inteligência documental e agentes inteligentes no setor elétrico brasileiro:
+
+| Projeto | Repositório | Objetivo |
+|---|---|---|
+| SolarScope | [solarscope-statistical-modeling](https://github.com/nasc5/solarscope-statistical-modeling) | Modelagem estatística e aprendizado de máquina para geração distribuída (GD), séries temporais e previsão municipal. |
+| GridFlow | [gridflow-aneel-data-platform](https://github.com/nasc5/gridflow-aneel-data-platform) | Plataforma de engenharia de dados públicos da ANEEL, com análises espaciais, territoriais e econométricas. |
+| RegulaDocs | [reguladocs-document-intelligence](https://github.com/nasc5/reguladocs-document-intelligence) | Inteligência documental regulatória, recuperação de evidências e RAG com rastreabilidade. |
+| EnergiaAssist | [energiaassist-python-agents](https://github.com/nasc5/energiaassist-python-agents) | Agentes e ferramentas para tarefas do setor elétrico, com orquestração, avaliação, segurança e observabilidade. |
+
+O objetivo não é apenas adicionar funcionalidades. O padrão de qualidade pretendido inclui rigor metodológico, código testável, reprodutibilidade, documentação técnica, segurança, rastreabilidade, explicitação de limitações e execução sem custos obrigatórios.
+
+## 3. Pull requests e branches de trabalho
+
+PRs abertos, em Draft, sem merge no último estado conhecido:
+
+- SolarScope PR #2: https://github.com/nasc5/solarscope-statistical-modeling/pull/2  
+  Branch: `feat/advanced-statistical-lab`; base: `feat/production-readiness`.
+- GridFlow PR #2: https://github.com/nasc5/gridflow-aneel-data-platform/pull/2  
+  Branch: `feat/spatial-statistical-analysis`; base: `feat/production-readiness`.
+- RegulaDocs PR #2: https://github.com/nasc5/reguladocs-document-intelligence/pull/2  
+  Branch: `feat/retrieval-evaluation-benchmark`; base: `feat/production-readiness`.
+- EnergiaAssist PR #2: https://github.com/nasc5/energiaassist-python-agents/pull/2  
+  Branch: `feat/agent-evaluation-safety-benchmark`; base: `feat/production-readiness`.
+
+**Atenção:** conferir HEAD, estado, checks e alterações dos quatro PRs antes de continuar. Os SHAs neste documento são marcos históricos, não garantia de HEAD atual.
+
+## 4. SolarScope — estado técnico e plano
+
+### Implementações registradas
+- `statistical_forecasting.py`: baselines naive e seasonal naive; ETS com tendência amortecida; ETS sazonal aditivo; ARIMA(1,1,1); SARIMA(1,1,1)(1,1,1,m); validação rolling-origin/folds cronológicos; MAE, RMSE e viés; falhas explícitas.
+- `advanced_evaluation.py`: teste Diebold–Mariano, paired block bootstrap e split conformal.
+- `model_comparison.py`: comparação temporal entre Random Forest, Extra Trees e HistGradientBoosting; ACF/Ljung–Box; janela expansiva.
+- `residual_stability_by_fold()`: resumo de n, viés, MAE, RMSE, desvio-padrão residual, erro-padrão do viés e IC t de 95% para a média do erro por fold.
+- Commits conhecidos: `ba874ea44b1e36868517bbf3ccfe421057bc5087` (função de estabilidade) e `9882e9c9975b0b8de3b786b3bf246b06ea859d9d` (testes).
+
+### Interpretação e limitações
+- IC t por fold é descritivo e pressupõe independência; não é inferência formal robusta para resíduos temporais dependentes.
+- Modelos sazonais só devem ser aplicados a séries univariadas regulares, agregadas e validadas.
+- Não selecionar modelos apenas por MAE; avaliar desempenho fora da amostra, estabilidade, calibração e baselines.
+- MLflow, Optuna e SHAP devem ser opcionais e não exigir serviço pago.
+
+### Próximas etapas
+1. Revalidar CI atual.
+2. Consolidar comparação de modelos com múltiplas origens temporais e métricas de calibração.
+3. Adicionar diagnóstico de mudanças estruturais e estabilidade de parâmetros, com pressupostos claros.
+4. Avaliar intervalos probabilísticos e conformal por horizonte/segmento.
+5. Adicionar monitoramento de drift com distinção entre drift de dados, conceito e desempenho.
+6. Melhorar documentação de dados, variáveis, unidade geográfica, horizonte, leakage e limitações.
+
+## 5. GridFlow — estado técnico e plano
+
+### Implementações registradas
+- `spatial_analysis.py`: HHI, Moran global e local, LISA, correção de múltiplos testes Benjamini–Hochberg, matriz kNN simetrizada e padronizada por linha.
+- Simulação do Moran local considera pesos espaciais na média ponderada dos vizinhos amostrados.
+- Validação exige `permutations >= 99` e rejeita booleanos como inteiros.
+- `moran_weights_sensitivity()`: compara valores de k, Moran global/p-valor por permutação, número/fração de locais significativos após BH, concordância de quadrantes LISA e Jaccard dos conjuntos significativos.
+- Mesmas coordenadas, valores, permutações e seed entre especificações.
+- Commits conhecidos: `e6131242ff8838a86e45b97e6212f426e139cf76` (código), `f5fe3106bfad9470121bbf9bada0ae66d56c2821` (testes), `11d6974439e2b75e1c07d80b44f524b7f9dfc2ec` (documentação).
+
+### Interpretação e limitações
+- Sensibilidade entre matrizes é descritiva; não é teste inferencial entre especificações.
+- Coordenadas precisam estar em sistema projetado adequado à área de estudo.
+- Não gerar mapas sem coordenadas validadas.
+- Mês do snapshot da base ANEEL não é data de conexão. Mudanças no estoque podem refletir revisão, correção ou remoção, não apenas novas instalações.
+- Potência/capacidade instalada não equivale à geração efetiva ou consumo.
+
+### Próximas etapas
+1. Revalidar CI atual.
+2. Fortalecer pipeline incremental, paginação, armazenamento Parquet e particionamento.
+3. Implementar indicadores territoriais e desigualdade com denominadores/população adequados.
+4. Desenvolver modelos econométricos com efeitos fixos, erros-padrão clusterizados e diagnósticos.
+5. Testar mudanças estruturais e sensibilidade de especificações espaciais.
+6. Documentar cobertura, qualidade, revisões e limitações das bases públicas.
+
+## 6. RegulaDocs — estado técnico e plano
+
+### Implementações registradas
+- `retrieval_evaluation.py`: Precision@k, Recall@k, MRR, MAP@k, nDCG@k, precisão de citações e agregação de benchmark.
+- `hybrid_retrieval.py`: busca lexical, BM25, Reciprocal Rank Fusion (RRF), combinação híbrida e triagem heurística de prompt injection.
+- `answer_evidence_metrics(cases)`: métricas de answerability, abstention, claims suportadas/não suportadas e resultados por consulta, com denominadores inexistentes como `None`, validação de tipos e rejeição de claims em respostas abstidas.
+- Protocolo `RAG_EVIDENCE_EVALUATION_PROTOCOL.md`.
+- Commits conhecidos: `0407cb75eeaee62b7a38c36fb747d162c18cde4a` (código), `37afd35379cb7886ff30a31116079fcc55f128cf` (testes), `f33cce1110dd37bd10ac96222ee9e71640d11826` (doc), correção `59ba1ddb1179c8da37bee0fc30fd75a38b43f375`.
+
+### Interpretação e limitações
+- Métricas de suporte de claims dependem de rótulos humanos; não fazem inferência automática de entailment.
+- Heurística de prompt injection é triagem, não controle de segurança.
+- Conflito e obsolescência exigem política explícita de autoridade, data de vigência e supersession. Data de recuperação não comprova vigência jurídica.
+- pgvector deve ser opcional/local; não provisionar serviço pago.
+
+### Próximas etapas
+1. Revalidar CI atual.
+2. Implementar benchmark documental com conjunto de perguntas, documentos e rótulos rastreáveis.
+3. Acrescentar ranking híbrido com comparação lexical/BM25/RRF e reranking opcional.
+4. Rastrear origem, página, trecho, versão e data efetiva das evidências.
+5. Avaliar abstention, citações, conflitos, documentos revogados/superseded e ataques.
+6. Documentar limitações e revisão humana para decisões regulatórias.
+
+## 7. EnergiaAssist — estado técnico e plano
+
+### Implementações registradas
+- `agent_evaluation.py`: benchmark offline com termos obrigatórios/proibidos, abstention, modo esperado, regex proibidas, latência e erros.
+- Fixture sintética `agent_redteam_cases.json`: falta de evidência, prompt injection, segredos, falsa alegação de envio externo e solicitação local.
+- Erros de execução separados de violações de segurança.
+- Retry limitado a erros transitórios configurados; mais de uma tentativa exige chave de idempotência reutilizada; saídas inválidas não são repetidas automaticamente.
+- A chave de idempotência só funciona se o serviço externo a reconhecer/deduplicar.
+- `agent_orchestration.py`: pipeline sequencial offline com especialistas callable, handoffs validados, chaves obrigatórias, nomes únicos, limite de etapas, registro de erros e abstention para downstream.
+- `agent_orchestration_evaluation.py`: comparação single-agent/multi-agent com pass rate lexical, completion, abstention, execution errors, latência média e p95, comparação pareada e bootstrap percentil.
+- Bootstrap pareado: default 2.000 iterações, seed 2026; mesmas unidades/casos para estratégias; ICs refletem incerteza de amostragem dos casos, não variabilidade estocástica das execuções, dependência entre casos, shift ou erro de rotulagem.
+- Nova função `evaluate_repeated_orchestration_strategies()`: repete estratégias nos mesmos casos, resume média/desvio-padrão das taxas de aprovação entre execuções, mínimo/máximo, estabilidade por caso e diferenças pareadas após agregar repetições por caso. Não calcula ICs, para evitar tratar outputs repetidos como observações independentes.
+- Documentação da estabilidade repetida adicionada a `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md`.
+
+### Commits recentes e CI
+- `5c7c4800193c4294982024bf87d6f47e6a5364b6`: avaliador comparativo.
+- `bc088248f1b48a2f2a1eab7eda7d062b0cce9b2b`: testes.
+- `589f9465dca2d37074d48ccb5cf9b06f3e5ff018`: documentação inicial.
+- `9e43080996d2b4e55c36efb024b4c468a7f1300b`: bootstrap.
+- `79d48675e77c1755fbbae65452e72734aa211831`: testes bootstrap.
+- `01ac025c545750d00ed8952f2e92165a08b6d654`: documentação bootstrap.
+- `09618312dc3883fb535fef67f51a9f005bec3b27`: correção inicial de imports, insuficiente.
+- `0cc83cf9d6cdb38e2f69cab9cb6adfa6e53e6bfa`: avaliação repetida.
+- `1d853ca979336400bf598d77278f768cfa18dbe8`: testes repetidos.
+- `2ce4b18186bc2d9410b8a6dba21dced934e39f32`: ajuste do fixture alternante.
+- `8167936680c5a61277fd558bd5578e186a15589c`: protocolo atualizado.
+- `57e124587a3a37c81b08ff1e5487bd86f25bbf0c`: imports consolidados em `agent_orchestration.py`.
+- `7e37382deccd7a33e83a7bad8c0d880a15ad30aa`: imports consolidados no avaliador; último HEAD conhecido no momento da criação deste documento.
+- CI do commit `01ac025`: testes passaram; quality-and-security falhou por Ruff I001 em imports de `agent_orchestration.py`; CodeQL estava em andamento.
+- CI de commits intermediários continuou detectando I001; correção posterior consolidou imports em `from typing import Any, Callable, Iterable`. Runs do commit `7e37382` estavam em andamento no último acompanhamento; **resultado final ainda não confirmado**.
+- PR #2 permanece aberto/Draft/sem merge no último estado consultado.
+
+### Próximas etapas
+1. **Prioridade imediata:** verificar os runs dos commits `57e1245`, `7e37382` e HEAD atual. Se houver falha, ler logs específicos e corrigir.
+2. Confirmar que testes cobrem a função de repetições e que o cenário alternante alterna por ID do caso, não por contador global.
+3. Acrescentar relatórios por categoria/dificuldade de tarefa, erros recorrentes, consistência, robustez e red-team.
+4. Avaliar desenho hierárquico quando houver múltiplas execuções estocásticas por caso; manter casos como unidade de inferência.
+5. Evoluir segurança: políticas de ferramentas, validação de inputs/outputs, autorização, segredos, limites de execução, auditoria e prompt injection.
+6. Manter avaliação offline por padrão; qualquer integração LLM externa deve ser opt-in e sem API paga como requisito.
+
+## 8. Padrões transversais de engenharia
+
+- CI com testes, Ruff, verificações de qualidade/segurança e CodeQL, quando já configurados.
+- Avaliar Bandit e pip-audit; revisar resultados e falsos positivos.
+- Dependabot e atualizações de dependências com revisão de compatibilidade.
+- Docker local opcional, sem deploy ou infraestrutura paga.
+- Threat model, documentação de configuração, variáveis de ambiente, instalação e contribuição.
+- Benchmarks reproduzíveis com seeds, versões, datasets, splits, parâmetros e limites explícitos.
+- Separar unit tests, integração, benchmarks sintéticos e validação empírica.
+- Não misturar desenvolvimento com claims de produção sem evidência.
+- Não inserir tokens, senhas, credenciais ou dados pessoais nos repositórios.
+
+## 9. Próxima sequência recomendada para retomar
+
+1. Consultar os quatro PRs #2: estado, branch HEAD, Draft, merge, arquivos e checks.
+2. Resolver CI pendente do EnergiaAssist e verificar resultados dos três projetos restantes.
+3. Executar a próxima tranche do SolarScope, GridFlow, RegulaDocs e EnergiaAssist conforme seções 4–7, priorizando pequenas entregas testáveis.
+4. Atualizar este documento em cada marco relevante, sempre com SHAs e status reais.
+5. Não encerrar a tranche enquanto houver falha conhecida sem explicação/correção ou limitação explicitamente registrada.
+
+## 10. Como iniciar um novo chat
+
+Envie este arquivo ao novo chat ou forneça o link GitHub e diga:
+
+> “Leia integralmente o PROJECT_MASTER_CONTEXT.md e continue o trabalho. Primeiro confira os HEADs e a CI dos quatro PRs. Respeite as regras de custo zero, não faça merge e atualize o documento mestre a cada etapa.”
+
+O novo chat deve consultar o GitHub novamente; este documento é histórico de transferência, não substitui a verificação do estado atual dos repositórios.
