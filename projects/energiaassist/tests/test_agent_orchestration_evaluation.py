@@ -95,7 +95,7 @@ def test_repeated_evaluation_reports_run_variability_and_case_stability():
         if case["id"] == "unstable":
             calls["unstable"] += 1
         if case["id"] == "unstable" and calls["unstable"] % 2 == 0:
-            return {"status": "completed", "answer": "not-supported"}
+            return {"status": "completed", "answer": "irrelevant"}
         return {"status": "completed", "answer": "supported"}
 
     def stable(_case):
