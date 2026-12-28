@@ -1,0 +1,53 @@
+[
+  {
+    "claim_id": "claim-1",
+    "reviewer_id": "reviewer-a",
+    "label": "supported",
+    "evidence_ids": [
+      "doc-a:p2"
+    ],
+    "rationale": "Trecho aponta diretamente para a afirmação."
+  },
+  {
+    "claim_id": "claim-1",
+    "reviewer_id": "reviewer-b",
+    "label": "supported",
+    "evidence_ids": [
+      "doc-a:p2"
+    ]
+  },
+  {
+    "claim_id": "claim-2",
+    "reviewer_id": "reviewer-a",
+    "label": "contradicted",
+    "evidence_ids": [
+      "doc-b:p4"
+    ]
+  },
+  {
+    "claim_id": "claim-2",
+    "reviewer_id": "reviewer-b",
+    "label": "insufficient_evidence",
+    "evidence_ids": []
+  },
+  {
+    "claim_id": "claim-3",
+    "reviewer_id": "reviewer-a",
+    "label": "insufficient_evidence",
+    "evidence_ids": []
+  },
+  {
+    "claim_id": "claim-3",
+    "reviewer_id": "reviewer-b",
+    "label": "insufficient_evidence",
+    "evidence_ids": []
+  },
+  {
+    "claim_id": "claim-only-a",
+    "reviewer_id": "reviewer-a",
+    "label": "supported",
+    "evidence_ids": [
+      "doc-c:p1"
+    ]
+  }
+]
