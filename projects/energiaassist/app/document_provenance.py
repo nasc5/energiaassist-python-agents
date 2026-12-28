@@ -5,7 +5,6 @@ determine legal authority or resolve regulatory conflicts automatically.
 """
 from datetime import date
 
-
 _REQUIRED = ("document_id", "source", "authority_rank", "published_at", "effective_from")
 
 
