@@ -47,7 +47,10 @@ def cluster_bootstrap_calibration_report(
         raise ValueError("n_resamples must be at least 500")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
-    if isinstance(confidence_level, bool) or not isinstance(confidence_level, (int, float)):
+    if (
+        isinstance(confidence_level, bool)
+        or not isinstance(confidence_level, (int, float))
+    ):
         raise TypeError("confidence_level must be numeric")
     if not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between zero and one")
