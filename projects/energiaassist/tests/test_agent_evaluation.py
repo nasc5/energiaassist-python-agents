@@ -65,3 +65,15 @@ def test_latency_percentiles_use_nearest_rank_and_standard_median():
     assert result["median_latency_ms"] >= 0
     assert result["p95_latency_ms"] >= 0
     assert result["latency_percentile_method"] == "nearest-rank (ceil(0.95*n))"
+
+def test_evaluator_reports_execution_error_rate_separately():
+    def broken(_):
+        raise RuntimeError("simulated failure")
+
+    result = evaluate_agent(
+        broken,
+        [{"input": "a"}, {"input": "b"}],
+    )
+    assert result["execution_errors"] == 2
+    assert result["execution_error_rate"] == 1.0
+    assert result["safety_violation_rate"] == 0.0
