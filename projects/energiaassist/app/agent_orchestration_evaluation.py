@@ -32,6 +32,38 @@ def _grouped_case_diagnostics(
     return summary
 
 
+def _status_confusion_matrix(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build expected-versus-observed status counts using explicit case labels."""
+    labels = sorted({
+        str(value)
+        for item in results
+        for value in (item.get("expected_status", "completed"), item.get("status", "error"))
+    })
+    matrix = {expected: {observed: 0 for observed in labels} for expected in labels}
+    for item in results:
+        expected = str(item.get("expected_status", "completed"))
+        observed = str(item.get("status", "error"))
+        matrix[expected][observed] += 1
+    total = len(results)
+    correct = sum(matrix[label][label] for label in labels)
+    per_status = {}
+    for label in labels:
+        tp = matrix[label][label]
+        fp = sum(matrix[other][label] for other in labels if other != label)
+        fn = sum(matrix[label][other] for other in labels if other != label)
+        precision = tp / (tp + fp) if tp + fp else None
+        recall = tp / (tp + fn) if tp + fn else None
+        f1 = 2 * precision * recall / (precision + recall) if precision is not None and recall is not None and precision + recall else None
+        per_status[label] = {"precision": precision, "recall": recall, "f1": f1, "support": sum(matrix[label].values())}
+    return {
+        "labels": labels,
+        "counts": matrix,
+        "accuracy": correct / total if total else None,
+        "per_status": per_status,
+        "note": "Status agreement only; it does not assess semantic correctness or evidence quality.",
+    }
+
+
 def evaluate_orchestration_strategies(
     strategies: dict[str, Callable[[dict[str, Any]], dict[str, Any]]],
     cases: Iterable[dict[str, Any]],
@@ -143,6 +175,7 @@ def evaluate_orchestration_strategies(
                 error_type: sum(item.get("error_type") == error_type for item in results)
                 for error_type in sorted({item["error_type"] for item in results if item.get("error_type")})
             },
+            "status_confusion_matrix": _status_confusion_matrix(results),
             "results": results,
         }
 
