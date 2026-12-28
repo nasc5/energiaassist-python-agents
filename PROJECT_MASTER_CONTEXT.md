@@ -334,3 +334,16 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Implementação e testes são offline; nenhuma API de modelo, serviço externo, infraestrutura ou recurso pago foi habilitado.
 - **CI ainda não verificada para os commits desta tranche.** Consultar runs do HEAD atual, ler logs de falhas e corrigir antes de declarar concluída.
 - Governança preservada: PR #2 continua em Draft e sem merge; não alterar permissões do GitHub Actions.
+
+
+## 16. Proveniência temporal e conflitos documentais — 28/12/2026
+
+- Novo módulo `projects/energiaassist/app/document_provenance.py` (commit `df0e08909725804c067b27b19ca2fadc1573beee`): valida metadados mínimos de proveniência, publicação, início/fim de vigência e marcação de supersession em uma data de referência explícita.
+- O relatório separa documentos aplicáveis e excluídos (ainda não publicados, ainda não vigentes, expirados ou marcados como superseded) e sinaliza múltiplos documentos simultaneamente aplicáveis com o mesmo rank de autoridade para revisão humana, sem escolher automaticamente um.
+- Testes unitários: `projects/energiaassist/tests/test_document_provenance.py` (commit `c5b2bafb9e72456e633463283c385c022df75e91f`).
+- Fixture sintética com quatro cenários: documento vigente, publicação ainda não efetiva, documento expirado/superseded e sobreposição de documentos com mesmo rank: `projects/energiaassist/tests/fixtures/document_provenance_cases.json` (commit `eae9aa70784c2e229bb5ed43dd21b4b6eb09a64f`).
+- Teste de regressão da fixture: `projects/energiaassist/tests/test_document_provenance_fixture.py` (commit `21b83a0b654e3ff6d4d2386ba3cd328be911584e`).
+- Protocolo atualizado para explicar campos, interpretação, limites e revisão humana (commit documental a registrar após gravação).
+- Limitação: `authority_rank` é ordinal definido pelo benchmark, não hierarquia jurídica universal. Sobreposição não prova contradição; o helper não verifica autenticidade, conteúdo, cadeia de revogação/supersession, jurisdição, alterações ou validade jurídica.
+- Tudo permanece offline e sem serviços pagos. CI desta tranche ainda precisa ser consultada antes de declarar validação.
+- PR #2 continua aberto em Draft e sem merge.
