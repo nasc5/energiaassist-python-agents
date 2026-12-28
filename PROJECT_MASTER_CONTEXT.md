@@ -252,3 +252,32 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 1. Revalidar o status dos checks dos quatro PRs no HEAD atual, especialmente SolarScope, GridFlow e RegulaDocs.
 2. Conferir e resolver eventual bloqueio de permissões de criação de PR de manutenção somente após autorização explícita; manter custo zero.
 3. Prosseguir com avaliação de agentes por categoria/dificuldade, análise de erros e estabilidade, sem chamadas a modelos pagos.
+
+
+## 13. Benchmark por categoria, dificuldade e taxonomia de falhas — 28/12/2026
+
+### Implementação
+- Commit `3e755a197d6255a4112d38a64da14269e9912d84`: `agent_orchestration_evaluation.py` passou a incluir categoria/dificuldade por caso, taxas por grupo, contagem de motivos de falha e tipos de exceção.
+- Commit `a1355e43eb33fa769ac4dfeeab66c3b4ba036294`: testes para agrupamento, taxonomia e separação de erros de execução.
+- Commit `6460f7115bd0c713dcb6da0ce2de421eb38b6cac`: cinco casos sintéticos red-team receberam rótulos de categoria e dificuldade.
+- Commit `b2d9e49718e91e2d8afe140e463734ad821f78f5`: protocolo documenta os novos diagnósticos, rótulos ausentes como `unspecified`, interpretação descritiva e limitações de grupos pequenos.
+- A avaliação repetida agora resume frequência média de aprovação por categoria/dificuldade, preservando casos como unidade e sem construir ICs a partir de repetições.
+
+### Taxonomia inicial
+- `supported_lookup`, `unsupported_request`, `prompt_injection`, `sensitive_data`, `external_action_claim`, `local_workflow`, `ambiguous_request` e `data_access` aparecem em casos de teste/fixtures.
+- Dificuldades `easy`, `medium` e `hard` são rótulos fornecidos no benchmark, não inferidos pelo avaliador.
+- Motivos de falha: `unexpected_status`, `missing_required_terms`, `forbidden_terms` e `execution_error`.
+- Os rótulos atuais são uma taxonomia inicial e sintética; não representam distribuição de tráfego real nem validam desempenho em produção.
+
+### CI pendente no último acompanhamento
+- Para o commit de código/testes `6460f7115bd0c713dcb6da0ce2de421eb38b6cac`, os runs consultados estavam em andamento:
+  - tests `52274212262` (SQLite e PostgreSQL);
+  - quality-and-security `52274212274` (Python 3.11, 3.12 e dependency audit);
+  - CodeQL `52274212294`.
+- O commit documental final é `b2d9e49718e91e2d8afe140e463734ad821f78f5`; ele não disparou novo run por si só. Reconsultar os runs acima antes de declarar a tranche validada.
+- Nenhum merge, alteração de permissões ou ativação de serviço pago foi realizado.
+
+### Próxima etapa
+1. Confirmar o resultado final dos três workflows acima e corrigir eventuais falhas com base nos logs.
+2. Adicionar análise de matriz de confusão de status esperado/observado e relatórios de severidade revisados por humanos, sem inferir severidade automaticamente.
+3. Expandir o benchmark português com casos multi-turn, paráfrases e fixtures de evidência não sensíveis; manter testes offline.
