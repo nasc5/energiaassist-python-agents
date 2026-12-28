@@ -173,6 +173,8 @@ def execute_tool_with_retries(
                 "latency_ms": round((time.perf_counter() - started) * 1000, 3),
                 "idempotency_key_used": idempotency_key is not None,
             }
+        except ToolOutputValidationError:
+            raise
         except retryable_exceptions as exc:
             last_error = exc
             if attempt == max_attempts:
