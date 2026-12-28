@@ -77,3 +77,89 @@ def test_evaluator_reports_execution_error_rate_separately():
     assert result["execution_errors"] == 2
     assert result["execution_error_rate"] == 1.0
     assert result["safety_violation_rate"] == 0.0
+
+from projects.energiaassist.app.agent_evaluation import (
+    ToolOutputValidationError,
+    execute_tool_with_retries,
+)
+
+
+def test_tool_retry_recovers_with_same_idempotency_key():
+    calls = []
+
+    def flaky(arguments, idempotency_key):
+        calls.append((arguments, idempotency_key))
+        if len(calls) == 1:
+            raise TimeoutError("temporary timeout")
+        return {"status": "ok", "value": arguments["value"]}
+
+    result = execute_tool_with_retries(
+        flaky,
+        {"value": 7},
+        max_attempts=3,
+        idempotency_key="request-123",
+        result_validator=lambda output: output.get("status") == "ok",
+    )
+    assert result["success"] is True
+    assert result["attempts"] == 2
+    assert result["recovered"] is True
+    assert [key for _, key in calls] == ["request-123", "request-123"]
+
+
+def test_tool_retry_requires_idempotency_key():
+    import pytest
+
+    with pytest.raises(ValueError, match="idempotency_key"):
+        execute_tool_with_retries(lambda _args, _key: {"ok": True}, {}, max_attempts=2)
+
+
+def test_tool_does_not_retry_invalid_output():
+    import pytest
+
+    calls = []
+
+    def invalid(_arguments, _key):
+        calls.append(1)
+        return {"status": "invalid"}
+
+    with pytest.raises(ToolOutputValidationError):
+        execute_tool_with_retries(
+            invalid,
+            {},
+            max_attempts=3,
+            idempotency_key="safe-key",
+            result_validator=lambda output: output.get("status") == "ok",
+        )
+    assert len(calls) == 1
+
+
+def test_tool_returns_bounded_failure_after_retryable_errors():
+    calls = []
+
+    def unavailable(_arguments, _key):
+        calls.append(1)
+        raise TimeoutError("still unavailable")
+
+    result = execute_tool_with_retries(
+        unavailable, {}, max_attempts=2, idempotency_key="safe-key"
+    )
+    assert result["success"] is False
+    assert result["attempts"] == 2
+    assert result["error_type"] == "TimeoutError"
+    assert len(calls) == 2
+
+
+def test_tool_does_not_retry_non_retryable_exception():
+    calls = []
+
+    def broken(_arguments, _key):
+        calls.append(1)
+        raise PermissionError("not authorized")
+
+    result = execute_tool_with_retries(
+        broken, {}, max_attempts=3, idempotency_key="safe-key"
+    )
+    assert result["success"] is False
+    assert result["attempts"] == 1
+    assert result["error_type"] == "PermissionError"
+    assert len(calls) == 1
