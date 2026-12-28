@@ -344,3 +344,14 @@ O módulo `adjudication_robustness.py` estima intervalos percentis para concord�
 O relatório inclui estimativa pontual, limites do intervalo, número de réplicas válidas, réplicas em que o kappa ficou indefinido, contagem de claims por categoria, claims sem par, nível de confiança, semente e número de reamostragens. Réplicas com concordância esperada igual a um produzem kappa indefinido e são excluídas apenas do intervalo de kappa, com sua quantidade explicitada. O avaliador exige ao menos 100 réplicas.
 
 Os intervalos quantificam apenas incerteza de amostragem sob o desenho bootstrap especificado. Não capturam deriva entre revisores, dependência entre claims do mesmo documento quando essa estrutura não é modelada, erro de rótulo, verdade semântica ou generalização para tráfego real. O kappa é sensível à prevalência e deve ser apresentado junto das contagens, distribuição de classes e concordância observada. Se claims estiverem agrupados por documento, uma extensão futura deve reamostrar documentos como clusters, em vez de assumir independência entre claims do mesmo documento. Fixtures e testes permanecem sintéticos e offline.
+
+
+## Bootstrap por clusters de documentos
+
+O módulo `document_cluster_bootstrap.py` estende a análise de concordância quando múltiplos claims provêm do mesmo documento. A unidade de reamostragem é o documento: ao sortear um documento, todos os claims com avaliações pareadas desse documento são mantidos juntos. Isso preserva a dependência intradocumento que seria ignorada por um bootstrap que sorteasse claims individualmente.
+
+Cada anotação deve informar `document_id`, `claim_id`, `reviewer_id` e `label`. O campo opcional `category` define estratos no nível do documento e deve ser consistente em todas as anotações desse documento. O sorteio ocorre dentro de cada estrato, mantendo o número de documentos por categoria. Claims sem avaliação dos dois revisores são excluídos da estimativa e listados; documentos sem nenhum claim pareado não entram no bootstrap.
+
+O relatório apresenta número de documentos e claims pareados, distribuição de documentos por categoria, quantidade de claims por documento, claims incompletos, estimativas pontuais, intervalos percentis, réplicas válidas e réplicas com kappa indefinido. A semente e o número de réplicas são registrados para reprodutibilidade.
+
+O bootstrap por documento reduz a pseudorreplicação decorrente de claims correlacionados dentro da mesma fonte, mas não corrige dependência entre documentos relacionados, amostragem não representativa, viés de seleção, erro de anotação ou divergência semântica. Com poucos documentos independentes, a distribuição bootstrap e seus intervalos podem ser instáveis; publicar sempre o número de clusters e a distribuição de tamanho dos clusters. Os resultados são diagnósticos de incerteza do benchmark, não prova de verdade factual, validade regulatória ou desempenho em produção.
