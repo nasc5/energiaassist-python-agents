@@ -3,8 +3,8 @@
 Agents are injected callables with narrow responsibilities. This module does
 not create LLM clients, execute tools, access databases or perform side effects.
 """
-from collections.abc import Callable, Iterable
 from typing import Any
+from collections.abc import Callable, Iterable
 
 
 Agent = Callable[[dict[str, Any]], dict[str, Any]]
