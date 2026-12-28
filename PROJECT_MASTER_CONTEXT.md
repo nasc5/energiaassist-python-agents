@@ -394,3 +394,14 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Protocolo atualizado em `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md` (commit `9666743741c15a3d05a34af4569937fd8f4ab6c4`).
 - Limitações: os intervalos refletem apenas incerteza de amostragem do benchmark; não capturam deriva de revisores, erro de rótulo, verdade semântica ou generalização. Claims correlacionados dentro do mesmo documento podem exigir bootstrap por cluster de documento; categoria não substitui esse identificador. Kappa é sensível à prevalência e deve ser acompanhado da distribuição das classes e concordância observada.
 - Implementação offline, sem chamadas a modelos, serviços externos ou recursos pagos. PR #2 continua Draft e sem merge.
+
+
+## 21. Bootstrap por clusters de documentos na adjudicação — 28/12/2026
+
+- Criado `projects/energiaassist/app/document_cluster_bootstrap.py` (commit `944182663b5e9f88cf68e257ef6ebaf37d2e4f85`) para estimar intervalos de concordância observada e kappa de Cohen por bootstrap de documentos completos, preservando em conjunto os claims pareados de cada fonte.
+- A estratificação opcional é definida por categoria no nível do documento; categorias inconsistentes dentro de um documento são rejeitadas. Claims sem par são reportados e excluídos. O relatório inclui número de documentos, número de claims, distribuição dos tamanhos dos clusters, réplicas válidas e kappa indefinido.
+- Testes sintéticos em `projects/energiaassist/tests/test_document_cluster_bootstrap.py` (commit `c3deb5ca92ce1a54c24a42e98b20f1e86a5487cb`) cobrem reprodutibilidade, estratos, claims incompletos, categorias conflitantes, duplicidade e unanimidade.
+- Protocolo atualizado em `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md` (commit `73a52582610c5a9f8ca991e5cd4c783f89ca9760`).
+- Limitações: o bootstrap por documento trata dependência intradocumento, mas não dependência entre documentos relacionados, viés de seleção, erro de rótulo ou validade semântica. Poucos clusters tornam os intervalos instáveis; reportar número e tamanhos dos clusters. Tudo permanece offline e sintético.
+- CI da tranche de robustez anterior ainda requer correção/validação Ruff: os logs mostraram I001 persistente nos imports de `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`, apesar das tentativas de reordenação. Não declarar qualidade aprovada até corrigir conforme o patch exato do Ruff e validar a CI do HEAD final.
+- A nova CI do bootstrap por documento ainda precisa ser consultada no HEAD mais recente. Nenhum merge, alteração de permissões ou recurso pago foi habilitado.
