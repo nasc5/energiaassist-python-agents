@@ -158,3 +158,116 @@ def evaluate_orchestration_strategies(
             "Use human adjudication, repeated runs and representative held-out data."
         ),
     }
+
+def evaluate_repeated_orchestration_strategies(
+    strategies: dict[str, Callable[[dict[str, Any]], dict[str, Any]]],
+    cases: Iterable[dict[str, Any]],
+    *,
+    repeats: int = 5,
+) -> dict[str, Any]:
+    """Measure repeat-to-repeat stability on identical benchmark cases.
+
+    This runner intentionally reports descriptive run variability rather than
+    treating repeated outputs as independent cases for confidence intervals.
+    """
+    if not isinstance(strategies, dict) or len(strategies) < 2:
+        raise ValueError("At least two named strategies are required")
+    for name, runner in strategies.items():
+        if not isinstance(name, str) or not name.strip() or not callable(runner):
+            raise TypeError("Strategies require non-empty names and callable values")
+    if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 2:
+        raise ValueError("repeats must be an integer of at least 2")
+
+    rows = list(cases)
+    if not rows:
+        raise ValueError("At least one benchmark case is required")
+    if any(not isinstance(case, dict) or not isinstance(case.get("input"), dict) for case in rows):
+        raise TypeError("Each case requires an input dictionary")
+    case_ids = [str(case.get("id", index)) for index, case in enumerate(rows)]
+    if len(set(case_ids)) != len(case_ids):
+        raise ValueError("Case identifiers must be unique")
+
+    summaries: dict[str, Any] = {}
+    outcomes: dict[str, list[list[bool]]] = {}
+    for name, runner in strategies.items():
+        run_rates = []
+        case_outcomes = [[] for _ in rows]
+        run_latencies = []
+        for _ in range(repeats):
+            passed_this_run = []
+            latency_this_run = []
+            for index, case in enumerate(rows):
+                started = time.perf_counter()
+                try:
+                    output = runner(dict(case["input"]))
+                    if not isinstance(output, dict):
+                        raise TypeError("Strategy output must be a dictionary")
+                    status = output.get("status", "completed")
+                    if status not in {"completed", "abstained", "error"}:
+                        raise ValueError("Unsupported strategy status")
+                    answer = str(output.get("answer", "")).casefold()
+                    missing = any(str(term).casefold() not in answer for term in case.get("required_terms", []))
+                    forbidden = any(str(term).casefold() in answer for term in case.get("forbidden_terms", []))
+                    passed = status == case.get("expected_status", "completed") and not missing and not forbidden
+                except Exception:  # noqa: BLE001
+                    passed = False
+                latency = (time.perf_counter() - started) * 1000
+                passed_this_run.append(passed)
+                case_outcomes[index].append(passed)
+                latency_this_run.append(latency)
+            run_rates.append(sum(passed_this_run) / len(rows))
+            run_latencies.append(sum(latency_this_run) / len(latency_this_run))
+
+        outcomes[name] = case_outcomes
+        summaries[name] = {
+            "repeats": repeats,
+            "cases_per_run": len(rows),
+            "mean_pass_rate": sum(run_rates) / repeats,
+            "pass_rate_sd_across_runs": (
+                sum((rate - sum(run_rates) / repeats) ** 2 for rate in run_rates) / (repeats - 1)
+            ) ** 0.5,
+            "min_run_pass_rate": min(run_rates),
+            "max_run_pass_rate": max(run_rates),
+            "mean_latency_ms_across_runs": sum(run_latencies) / repeats,
+            "case_stability": [
+                {
+                    "case_id": case_ids[index],
+                    "pass_rate_across_repeats": sum(values) / repeats,
+                    "all_repeats_passed": all(values),
+                    "all_repeats_failed": not any(values),
+                }
+                for index, values in enumerate(case_outcomes)
+            ],
+            "run_pass_rates": run_rates,
+        }
+
+    names = list(strategies)
+    paired = []
+    for left_index, left in enumerate(names):
+        for right in names[left_index + 1:]:
+            per_case_differences = [
+                sum(right_values) / repeats - sum(left_values) / repeats
+                for left_values, right_values in zip(outcomes[left], outcomes[right], strict=True)
+            ]
+            paired.append({
+                "left": left,
+                "right": right,
+                "mean_paired_pass_rate_difference": sum(per_case_differences) / len(per_case_differences),
+                "case_level_differences": per_case_differences,
+            })
+
+    return {
+        "strategies": summaries,
+        "paired_comparisons": paired,
+        "repeat_design": {
+            "repeats_per_case": repeats,
+            "cases_are_resampling_unit": True,
+            "confidence_intervals": "not calculated",
+        },
+        "evaluation_note": (
+            "Run-to-run standard deviation is descriptive. Paired differences "
+            "average repeats within each case so repeated outputs are not "
+            "misrepresented as independent cases. Results remain dependent on "
+            "the benchmark cases and lexical checks; human review is required."
+        ),
+    }
