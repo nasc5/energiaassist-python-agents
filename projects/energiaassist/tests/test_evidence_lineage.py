@@ -1,10 +1,9 @@
-import pytest
-
 import json
 from pathlib import Path
 
-from projects.energiaassist.app.evidence_lineage import evaluate_evidence_lineage
+import pytest
 
+from projects.energiaassist.app.evidence_lineage import evaluate_evidence_lineage
 
 FIXTURE = Path(__file__).parent / "fixtures" / "evidence_lineage_cases.json"
 
