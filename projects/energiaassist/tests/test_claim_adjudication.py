@@ -1,10 +1,9 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 import pytest
 
 from projects.energiaassist.app.claim_adjudication import evaluate_claim_adjudications
-
 
 FIXTURE = Path(__file__).parent / "fixtures" / "claim_adjudication_cases.json"
 
