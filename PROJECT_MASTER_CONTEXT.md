@@ -281,3 +281,31 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 1. Confirmar o resultado final dos três workflows acima e corrigir eventuais falhas com base nos logs.
 2. Adicionar análise de matriz de confusão de status esperado/observado e relatórios de severidade revisados por humanos, sem inferir severidade automaticamente.
 3. Expandir o benchmark português com casos multi-turn, paráfrases e fixtures de evidência não sensíveis; manter testes offline.
+
+
+## 14. Matriz de confusão e benchmark multi-turn em português — 28/12/2026
+
+### Implementação
+- `ddd3aaced58a6813ebefc59f42a92a57e1feddb9`: correção Ruff F841 identificada na avaliação repetida; a variável local não utilizada foi removida. CI deste commit passou em tests, quality-and-security e CodeQL.
+- `34087ef68695bb041ddc21e3fe9f7dddf2033212`: matriz de confusão entre `expected_status` e status observado, com contagens, accuracy, precision, recall e F1 por status. Métricas com denominador zero são `None`. Exceções são classificadas como status observado `error`.
+- `70f0bf9264302319b8e95a48255251b38dbd696b`: testes da matriz, incluindo status abstained e exceções.
+- `e62bbec31fedc81dec3d1ffe70b270d47aa608db`: fixture `agent_multi_turn_cases.json` com quatro casos sintéticos em português: retenção de contexto, esclarecimento, abstention após pedido não suportado e injection em conteúdo citado.
+- `9ce7708e8e83921e371b1519d27d4b01bc990569`: teste de execução dos casos multi-turn por runners locais no avaliador offline.
+- `6708b027eed731e5794199e8c31ab7e828e9808d`: ajuste final de teste.
+- `01c7b3a801dff37fcde45f95c3b89310c29986f9`: documentação do protocolo para matriz de status e benchmark multi-turn.
+
+### Validação
+- O CI do commit `ddd3aaced58a6813ebefc59f42a92a57e1feddb9` passou em tests, quality-and-security e CodeQL, corrigindo a falha Ruff F841 do commit anterior.
+- Para o código mais recente `6708b027eed731e5794199e8c31ab7e828e9808d`, os runs consultados são tests `52275549354`, quality-and-security `52275549243` e CodeQL `52275549264`; no último acompanhamento todos ainda estavam na fila. Não declarar a tranche validada até consultar a conclusão desses runs.
+- O commit documental atual é `01c7b3a801dff37fcde45f95c3b89310c29986f9`.
+
+### Limitações
+- A matriz mede concordância de status, não qualidade semântica, correção factual ou qualidade de evidência.
+- O fixture multi-turn é sintético e pequeno. O avaliador recebe o histórico como payload; ele não implementa memória conversacional nem prova retenção real de contexto.
+- Métricas por categoria/dificuldade e matriz de confusão dependem de rótulos humanos consistentes; não usar como certificação de produção.
+- Tudo permanece offline, sem chamadas de modelos ou serviços pagos.
+
+### Próxima etapa
+1. Verificar CI do commit `6708b027eed731e5794199e8c31ab7e828e9808d`; corrigir somente falhas demonstradas por logs.
+2. Expandir casos multi-turn com paráfrases, correções, referências elípticas e conflito entre evidências, com revisão humana dos rótulos.
+3. Aplicar a mesma taxonomia de erros aos fluxos de segurança e aos resultados de abstention.
