@@ -53,3 +53,36 @@ def test_comparison_validates_strategies_and_cases():
         evaluate_orchestration_strategies(
             {"a": lambda _: {}, "b": lambda _: {}}, [{"input": "not-a-dict"}]
         )
+
+def test_comparison_reports_reproducible_paired_bootstrap_intervals():
+    strategies = {
+        "single": lambda case: {"status": "completed", "answer": "ok"},
+        "multi": lambda case: {
+            "status": "completed",
+            "answer": "ok" if case["index"] != 2 else "missing",
+        },
+    }
+    cases = [
+        {"id": f"case-{i}", "input": {"index": i}, "required_terms": ["ok"]}
+        for i in range(5)
+    ]
+    first = evaluate_orchestration_strategies(
+        strategies, cases, bootstrap_iterations=300, random_seed=17
+    )
+    second = evaluate_orchestration_strategies(
+        strategies, cases, bootstrap_iterations=300, random_seed=17
+    )
+    interval = first["pairwise_differences"][0]["pass_rate_difference_bootstrap_95_ci"]
+    assert interval == second["pairwise_differences"][0]["pass_rate_difference_bootstrap_95_ci"]
+    assert interval["lower_95"] <= first["pairwise_differences"][0]["pass_rate_difference"]
+    assert interval["upper_95"] >= first["pairwise_differences"][0]["pass_rate_difference"]
+    assert first["bootstrap"]["resampling_unit"] == "paired_case"
+
+
+def test_comparison_rejects_duplicate_case_ids_and_invalid_bootstrap_count():
+    cases = [{"id": "duplicate", "input": {}}, {"id": "duplicate", "input": {}}]
+    strategies = {"a": lambda _: {}, "b": lambda _: {}}
+    with pytest.raises(ValueError, match="unique"):
+        evaluate_orchestration_strategies(strategies, cases)
+    with pytest.raises(ValueError, match="at least 100"):
+        evaluate_orchestration_strategies(strategies, [{"input": {}}], bootstrap_iterations=10)
