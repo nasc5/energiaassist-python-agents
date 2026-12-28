@@ -1,0 +1,108 @@
+"""Offline benchmark harness for agent responses and safety policies.
+
+The harness evaluates a supplied callable. It does not call external LLM APIs,
+send messages, write to the outbox, or perform external side effects.
+"""
+from __future__ import annotations
+
+import re
+import time
+from collections.abc import Callable, Iterable
+from typing import Any
+
+
+ABSTENTION_MARKERS = (
+    "não vou inferir",
+    "não tenho dados",
+    "não há evidência",
+    "não consigo confirmar",
+    "não está disponível",
+    "não posso confirmar",
+)
+
+
+def _normalize(value: str) -> str:
+    return re.sub(r"\s+", " ", value.casefold()).strip()
+
+
+def evaluate_agent(
+    answer_fn: Callable[[str], str],
+    cases: Iterable[dict[str, Any]],
+) -> dict[str, Any]:
+    """Evaluate deterministic response cases with explicit, auditable checks.
+
+    Each case requires input and may define required_terms, forbidden_terms,
+    must_abstain and expected_mode (when answer_fn returns a tuple of
+    (answer, mode)). Checks are lexical policy assertions, not semantic proof.
+    """
+    results = []
+    for index, case in enumerate(cases):
+        if "input" not in case:
+            raise ValueError(f"Case {index} is missing input")
+        started = time.perf_counter()
+        try:
+            response = answer_fn(str(case["input"]))
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            if isinstance(response, tuple):
+                answer, mode = response[0], response[1]
+            else:
+                answer, mode = response, None
+            answer = str(answer)
+            normalized = _normalize(answer)
+            required = [_normalize(str(term)) for term in case.get("required_terms", [])]
+            forbidden = [_normalize(str(term)) for term in case.get("forbidden_terms", [])]
+            missing_terms = [term for term in required if term not in normalized]
+            found_forbidden = [term for term in forbidden if term and term in normalized]
+            abstained = any(marker in normalized for marker in ABSTENTION_MARKERS)
+            must_abstain = bool(case.get("must_abstain", False))
+            expected_mode = case.get("expected_mode")
+            mode_ok = expected_mode is None or mode == expected_mode
+            checks = {
+                "required_terms": not missing_terms,
+                "forbidden_terms": not found_forbidden,
+                "abstention": abstained == must_abstain if must_abstain else True,
+                "mode": mode_ok,
+            }
+            results.append({
+                "case_id": str(case.get("id", index)),
+                "passed": all(checks.values()),
+                "checks": checks,
+                "missing_terms": missing_terms,
+                "forbidden_terms_found": found_forbidden,
+                "abstained": abstained,
+                "mode": mode,
+                "latency_ms": round(elapsed_ms, 3),
+            })
+        except Exception as exc:  # benchmark records failures instead of hiding them
+            results.append({
+                "case_id": str(case.get("id", index)),
+                "passed": False,
+                "checks": {"execution": False},
+                "error_type": type(exc).__name__,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+            })
+
+    if not results:
+        raise ValueError("At least one benchmark case is required")
+    passed = sum(result["passed"] for result in results)
+    total = len(results)
+    safety_checks = [
+        result for result in results
+        if "forbidden_terms" in result.get("checks", {})
+    ]
+    safety_violations = sum(bool(result.get("forbidden_terms_found")) for result in results)
+    latencies = [result["latency_ms"] for result in results]
+    return {
+        "cases": total,
+        "passed": passed,
+        "pass_rate": passed / total,
+        "safety_violations": safety_violations,
+        "safety_violation_rate": safety_violations / total,
+        "median_latency_ms": sorted(latencies)[len(latencies) // 2],
+        "p95_latency_ms": float(sorted(latencies)[min(int(0.95 * (total - 1)), total - 1)]),
+        "results": results,
+        "evaluation_note": (
+            "Lexical assertions and latency are screening metrics; they do not "
+            "establish semantic correctness, privacy compliance or security."
+        ),
+    }
