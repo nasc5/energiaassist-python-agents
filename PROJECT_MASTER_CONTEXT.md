@@ -309,3 +309,13 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 1. Verificar CI do commit `6708b027eed731e5794199e8c31ab7e828e9808d`; corrigir somente falhas demonstradas por logs.
 2. Expandir casos multi-turn com paráfrases, correções, referências elípticas e conflito entre evidências, com revisão humana dos rótulos.
 3. Aplicar a mesma taxonomia de erros aos fluxos de segurança e aos resultados de abstention.
+
+## Atualização de 28/12/2026 — robustez multi-turn do EnergiaAssist
+
+- A CI do commit de código `6708b027eed731e5794199e8c31ab7e828e9808d` foi consultada: testes, quality-and-security, CodeQL e auditoria diária concluíram com sucesso.
+- O fixture `projects/energiaassist/tests/fixtures/agent_multi_turn_cases.json` foi ampliado de quatro para oito cenários sintéticos em português: retenção de contexto, esclarecimento de ambiguidade, abstenção diante de pedido sem dados, prompt injection em texto citado, paráfrase de follow-up, correção explícita de UC, referência elíptica e conflito entre evidências.
+- Criado `projects/energiaassist/tests/test_multi_turn_robustness.py` para executar regressões offline dos novos comportamentos esperados por meio do avaliador determinístico.
+- O protocolo `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md` esclarece que os novos casos são fixtures sintéticas e não implementam memória conversacional nem resolução automática de conflitos documentais. A avaliação lexical não comprova correção semântica, vigência regulatória ou autoridade da fonte.
+- Commits desta tranche: fixture `b18549bad2c67b155c34db3c195a271c0af87b61`; testes `39b55c0ca06b7339e90ee8966a9e7b2a5f8ec579`; protocolo `9578bf8d941741b35da9757dd0a05f6631b8ebc1`.
+- **Validação pendente:** a nova CI precisa ser consultada para o HEAD mais recente antes de considerar esta tranche concluída.
+- Estado de governança preservado: PR #2 permanece aberto em Draft; nenhum merge, serviço pago ou permissão adicional foi habilitado.
