@@ -1,0 +1,81 @@
+import pytest
+
+from projects.energiaassist.app.multi_rater_agreement import (
+    bootstrap_multi_rater_document_clusters,
+    evaluate_multi_rater_agreement,
+)
+
+
+def _balanced():
+    rows = []
+    labels = {
+        "c1": ("supported", "supported", "supported"),
+        "c2": ("contradicted", "contradicted", "supported"),
+        "c3": ("insufficient_evidence", "insufficient_evidence", "insufficient_evidence"),
+        "c4": ("supported", "contradicted", "supported"),
+    }
+    for i, (unit, values) in enumerate(labels.items()):
+        for reviewer, label in zip(("r1", "r2", "r3"), values, strict=True):
+            rows.append({
+                "document_id": "doc-a" if i < 2 else "doc-b",
+                "unit_id": unit,
+                "reviewer_id": reviewer,
+                "label": label,
+            })
+    return rows
+
+
+def test_balanced_three_reviewer_agreement_reports_both_coefficients():
+    report = evaluate_multi_rater_agreement(_balanced())
+    assert report["reviewer_count"] == 3
+    assert report["fleiss_kappa"]["eligible"] is True
+    assert report["fleiss_kappa"]["estimate"] is not None
+    assert report["krippendorff_alpha_nominal"]["estimate"] is not None
+    assert report["unit_count"] == 4
+
+
+def test_alpha_accepts_missing_ratings_but_fleiss_declines_unbalanced_design():
+    rows = _balanced()
+    rows = [row for row in rows if not (row["unit_id"] == "c4" and row["reviewer_id"] == "r3")]
+    report = evaluate_multi_rater_agreement(rows)
+    assert report["fleiss_kappa"]["estimate"] is None
+    assert report["fleiss_kappa"]["eligible"] is False
+    assert report["krippendorff_alpha_nominal"]["estimate"] is not None
+    assert report["krippendorff_alpha_nominal"]["usable_units"] == 4
+
+
+def test_single_rating_units_are_excluded_from_alpha():
+    rows = _balanced()
+    rows = [row for row in rows if row["unit_id"] != "c4" or row["reviewer_id"] == "r1"]
+    report = evaluate_multi_rater_agreement(rows)
+    assert report["krippendorff_alpha_nominal"]["excluded_single_rating_units"] == 1
+
+
+def test_all_same_label_has_undefined_alpha_and_fleiss():
+    rows = [
+        {"unit_id": f"c{i}", "reviewer_id": reviewer, "label": "supported"}
+        for i in range(4) for reviewer in ("r1", "r2", "r3")
+    ]
+    report = evaluate_multi_rater_agreement(rows)
+    assert report["fleiss_kappa"]["estimate"] is None
+    assert report["krippendorff_alpha_nominal"]["estimate"] is None
+
+
+def test_invalid_duplicate_and_too_few_reviewers_are_rejected():
+    rows = _balanced()
+    with pytest.raises(ValueError, match="Duplicate annotation"):
+        evaluate_multi_rater_agreement(rows + [rows[0]])
+    with pytest.raises(ValueError, match="At least three"):
+        evaluate_multi_rater_agreement([row for row in rows if row["reviewer_id"] != "r3"])
+
+
+def test_document_cluster_bootstrap_is_reproducible():
+    first = bootstrap_multi_rater_document_clusters(
+        _balanced(), n_resamples=150, seed=17
+    )
+    second = bootstrap_multi_rater_document_clusters(
+        _balanced(), n_resamples=150, seed=17
+    )
+    assert first == second
+    assert first["document_count"] == 2
+    assert first["krippendorff_alpha_nominal"]["valid_resamples"] == 150
