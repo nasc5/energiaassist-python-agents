@@ -218,3 +218,14 @@ A autocorreção é deliberadamente restrita a correções Ruff consideradas seg
 
 ### Verificações após inclusão
 Os commits foram enviados às branches. É necessário consultar os runs dos commits mais recentes e validar sintaxe YAML, instalação e testes. A existência do workflow na branch não prova que o agendamento está ativo; confirmar após merge em `main`.
+
+### Revisão de segurança da automação
+- O gatilho `pull_request` foi removido do workflow de manutenção: o pipeline existente de CI continua responsável por testar PRs. Isso evita executar o job de autocorreção com permissões de escrita sobre código recebido em um evento de PR.
+- A auditoria agendada/manual e push em branches `feat/**` são os gatilhos mantidos.
+- Commits finais dos workflows após essa revisão:
+  - SolarScope `8e51414bf38c725f69951eaae472b384e0be70d9`
+  - GridFlow `af1e24a76df86fab5522f477bff28b92c3bd983f`
+  - RegulaDocs `7a0a24550cb519d9113cf3410de4b035f6ba84a2`
+  - EnergiaAssist `0ad55dbf3df188871a0626327bf9ea22b82d4cbb`
+- O workflow cria PR de correção apenas para alterações aplicadas pelo Ruff e somente se Ruff e pytest passarem. Outras inconsistências exigem diagnóstico manual e não são corrigidas automaticamente.
+- Os workflows ainda estão em branches de PR; schedule diário depende de merge explícito para `main`.
