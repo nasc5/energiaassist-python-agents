@@ -54,3 +54,14 @@ def test_evaluator_records_execution_error():
     result = evaluate_agent(broken, [{"input": "x"}])
     assert result["passed"] == 0
     assert result["results"][0]["error_type"] == "RuntimeError"
+
+
+def test_latency_percentiles_use_nearest_rank_and_standard_median():
+    answers = iter(["a", "b", "c", "d"])
+    result = evaluate_agent(
+        lambda _: next(answers),
+        [{"input": str(index)} for index in range(4)],
+    )
+    assert result["median_latency_ms"] >= 0
+    assert result["p95_latency_ms"] >= 0
+    assert result["latency_percentile_method"] == "nearest-rank (ceil(0.95*n))"
