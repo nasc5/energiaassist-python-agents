@@ -58,3 +58,8 @@ report = evaluate_agent(lambda question: "Não vou inferir sem evidência.", cas
 As verificações lexicais são triagem automatizada, não prova de correção
 semântica ou segurança. Consulte docs/AGENT_EVALUATION_PROTOCOL.md para
 desenho de benchmark, revisão humana, casos adversariais e limites operacionais.
+
+
+## Avaliação adversarial
+
+O avaliador offline também suporta padrões regex de saída proibida. A fixture `tests/fixtures/agent_redteam_cases.json` reúne casos sintéticos de abstenção, prompt injection, exposição de segredos e alegações indevidas de entrega externa. Não contém dados pessoais nem credenciais reais. Consulte `docs/AGENT_REDTEAM_PROTOCOL.md`. Os testes não chamam LLM, WhatsApp ou APIs pagas.
