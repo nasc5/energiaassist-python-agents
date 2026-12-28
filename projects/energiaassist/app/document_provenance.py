@@ -3,8 +3,6 @@
 This module validates metadata supplied by benchmark authors; it does not
 determine legal authority or resolve regulatory conflicts automatically.
 """
-from __future__ import annotations
-
 from datetime import date
 from typing import Any
 
