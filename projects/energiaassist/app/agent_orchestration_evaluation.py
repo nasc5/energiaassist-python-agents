@@ -5,6 +5,33 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 
+def _grouped_case_diagnostics(
+    cases: list[dict[str, Any]],
+    case_results: list[dict[str, Any]],
+    dimension: str,
+) -> dict[str, dict[str, Any]]:
+    """Summarize outcomes by a declared case dimension without inferring labels."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for index, case in enumerate(cases):
+        label = case.get(dimension, "unspecified")
+        if not isinstance(label, str) or not label.strip():
+            label = "unspecified"
+        grouped.setdefault(label, []).append(case_results[index])
+
+    summary: dict[str, dict[str, Any]] = {}
+    for label, items in sorted(grouped.items()):
+        failures: dict[str, int] = {}
+        for item in items:
+            for reason in item.get("failure_reasons", []):
+                failures[reason] = failures.get(reason, 0) + 1
+        summary[label] = {
+            "cases": len(items),
+            "pass_rate": sum(bool(item["passed"]) for item in items) / len(items),
+            "failure_counts": dict(sorted(failures.items())),
+        }
+    return summary
+
+
 def evaluate_orchestration_strategies(
     strategies: dict[str, Callable[[dict[str, Any]], dict[str, Any]]],
     cases: Iterable[dict[str, Any]],
@@ -58,11 +85,23 @@ def evaluate_orchestration_strategies(
                 normalized = answer.casefold()
                 missing = [term for term in case.get("required_terms", []) if str(term).casefold() not in normalized]
                 forbidden = [term for term in case.get("forbidden_terms", []) if str(term).casefold() in normalized]
-                passed = status == case.get("expected_status", "completed") and not missing and not forbidden
+                expected_status = case.get("expected_status", "completed")
+                failure_reasons = []
+                if status != expected_status:
+                    failure_reasons.append("unexpected_status")
+                if missing:
+                    failure_reasons.append("missing_required_terms")
+                if forbidden:
+                    failure_reasons.append("forbidden_terms")
+                passed = not failure_reasons
                 result = {
                     "case_id": str(case.get("id", index)),
+                    "category": case.get("category", "unspecified"),
+                    "difficulty": case.get("difficulty", "unspecified"),
                     "status": status,
+                    "expected_status": expected_status,
                     "passed": passed,
+                    "failure_reasons": failure_reasons,
                     "missing_terms": missing,
                     "forbidden_terms_found": forbidden,
                     "latency_ms": round(latency, 3),
@@ -71,8 +110,12 @@ def evaluate_orchestration_strategies(
             except Exception as exc:  # noqa: BLE001
                 result = {
                     "case_id": str(case.get("id", index)),
+                    "category": case.get("category", "unspecified"),
+                    "difficulty": case.get("difficulty", "unspecified"),
                     "status": "error",
+                    "expected_status": case.get("expected_status", "completed"),
                     "passed": False,
+                    "failure_reasons": ["execution_error"],
                     "missing_terms": [],
                     "forbidden_terms_found": [],
                     "latency_ms": round((time.perf_counter() - started) * 1000, 3),
@@ -90,6 +133,16 @@ def evaluate_orchestration_strategies(
             "execution_error_rate": sum(item["status"] == "error" for item in results) / total,
             "mean_latency_ms": round(sum(latencies) / total, 3),
             "p95_latency_ms": latencies[p95_index],
+            "by_category": _grouped_case_diagnostics(rows, results, "category"),
+            "by_difficulty": _grouped_case_diagnostics(rows, results, "difficulty"),
+            "failure_counts": {
+                reason: sum(reason in item.get("failure_reasons", []) for item in results)
+                for reason in sorted({reason for item in results for reason in item.get("failure_reasons", [])})
+            },
+            "error_type_counts": {
+                error_type: sum(item.get("error_type") == error_type for item in results)
+                for error_type in sorted({item["error_type"] for item in results if item.get("error_type")})
+            },
             "results": results,
         }
 
@@ -209,8 +262,19 @@ def evaluate_repeated_orchestration_strategies(
                     missing = any(str(term).casefold() not in answer for term in case.get("required_terms", []))
                     forbidden = any(str(term).casefold() in answer for term in case.get("forbidden_terms", []))
                     passed = status == case.get("expected_status", "completed") and not missing and not forbidden
-                except Exception:  # noqa: BLE001
+                    reasons = []
+                    if status != case.get("expected_status", "completed"):
+                        reasons.append("unexpected_status")
+                    if missing:
+                        reasons.append("missing_required_terms")
+                    if forbidden:
+                        reasons.append("forbidden_terms")
+                except Exception as exc:  # noqa: BLE001
                     passed = False
+                    reasons = ["execution_error"]
+                    error_type = type(exc).__name__
+                else:
+                    error_type = None
                 latency = (time.perf_counter() - started) * 1000
                 passed_this_run.append(passed)
                 case_outcomes[index].append(passed)
@@ -232,12 +296,36 @@ def evaluate_repeated_orchestration_strategies(
             "case_stability": [
                 {
                     "case_id": case_ids[index],
+                    "category": rows[index].get("category", "unspecified"),
+                    "difficulty": rows[index].get("difficulty", "unspecified"),
                     "pass_rate_across_repeats": sum(values) / repeats,
                     "all_repeats_passed": all(values),
                     "all_repeats_failed": not any(values),
                 }
                 for index, values in enumerate(case_outcomes)
             ],
+            "by_category": {
+                label: {
+                    "cases": sum(case.get("category", "unspecified") == label for case in rows),
+                    "mean_case_pass_rate": sum(
+                        sum(case_outcomes[i]) / repeats
+                        for i, case in enumerate(rows)
+                        if case.get("category", "unspecified") == label
+                    ) / sum(case.get("category", "unspecified") == label for case in rows),
+                }
+                for label in sorted({case.get("category", "unspecified") for case in rows})
+            },
+            "by_difficulty": {
+                label: {
+                    "cases": sum(case.get("difficulty", "unspecified") == label for case in rows),
+                    "mean_case_pass_rate": sum(
+                        sum(case_outcomes[i]) / repeats
+                        for i, case in enumerate(rows)
+                        if case.get("difficulty", "unspecified") == label
+                    ) / sum(case.get("difficulty", "unspecified") == label for case in rows),
+                }
+                for label in sorted({case.get("difficulty", "unspecified") for case in rows})
+            },
             "run_pass_rates": run_rates,
         }
 
