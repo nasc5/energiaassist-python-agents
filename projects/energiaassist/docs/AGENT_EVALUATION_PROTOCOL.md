@@ -91,3 +91,19 @@ actions or guarantee that specialist outputs are factually correct. Keep
 authorization and tool validation outside the model and validate evidence
 before allowing a response specialist to make factual claims. Tests use
 deterministic local functions only.
+
+## Single-agent versus multi-agent benchmark
+
+The optional `agent_orchestration_evaluation.py` compares two or more injected
+strategies on the same versioned cases. It reports lexical pass rate,
+completion, abstention, execution-error rate, mean and p95 latency, paired
+case outcomes and pairwise differences. Keep the case set and environment
+fixed when comparing strategies; record model/provider versions separately
+if an LLM-backed runner is introduced later.
+
+These results are descriptive. A higher pass rate on a small synthetic
+fixture does not prove superiority or causality. Required/forbidden term
+checks are not semantic correctness checks. Before publishing comparative
+claims, use representative held-out cases, human adjudication, repeated runs
+for stochastic systems, and uncertainty intervals. The included tests use
+local deterministic callables and no paid services.
