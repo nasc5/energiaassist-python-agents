@@ -425,3 +425,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - O leave-one-reviewer-out recalcula Fleiss e alfa após retirar um avaliador, para medir sensibilidade do resultado à composição do painel. Não deve ser usado isoladamente para excluir revisores.
 - Estratos pequenos e classes raras podem tornar coeficientes indefinidos/instáveis; prevalência deve ser reportada junto às métricas.
 - Testes cobrem agrupamento por categoria e conflito de categoria.
+
+
+- Robustez adicional: as réplicas do bootstrap por documentos calculam alfa nominal diretamente, permitindo que um documento reamostrado contenha apenas dois avaliadores distintos, desde que cada unidade utilizável tenha pelo menos duas avaliações. Isso evita rejeitar réplicas válidas apenas porque o painel local tem menos de três revisores.
+- Teste de regressão cobre painéis de revisores parcialmente sobrepostos entre documentos.
