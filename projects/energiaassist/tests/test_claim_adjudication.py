@@ -1,7 +1,7 @@
-import pytest
-
 import json
 from pathlib import Path
+
+import pytest
 
 from projects.energiaassist.app.claim_adjudication import evaluate_claim_adjudications
 
