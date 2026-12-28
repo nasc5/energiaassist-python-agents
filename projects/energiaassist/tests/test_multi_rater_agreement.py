@@ -102,3 +102,20 @@ def test_conflicting_categories_for_same_unit_are_rejected():
     rows[1]["category"] = "technical"
     with pytest.raises(ValueError, match="Conflicting categories"):
         evaluate_multi_rater_agreement(rows)
+
+
+
+def test_bootstrap_handles_resamples_with_fewer_than_three_distinct_reviewers():
+    rows = [
+        {"document_id": "d1", "unit_id": "u1", "reviewer_id": "r1", "label": "supported"},
+        {"document_id": "d1", "unit_id": "u1", "reviewer_id": "r2", "label": "contradicted"},
+        {"document_id": "d2", "unit_id": "u2", "reviewer_id": "r2", "label": "supported"},
+        {"document_id": "d2", "unit_id": "u2", "reviewer_id": "r3", "label": "contradicted"},
+        {"document_id": "d3", "unit_id": "u3", "reviewer_id": "r1", "label": "supported"},
+        {"document_id": "d3", "unit_id": "u3", "reviewer_id": "r3", "label": "contradicted"},
+    ]
+    report = bootstrap_multi_rater_document_clusters(
+        rows, n_resamples=150, seed=9
+    )
+    assert report["krippendorff_alpha_nominal"]["valid_resamples"] == 150
+    assert report["krippendorff_alpha_nominal"]["undefined_resamples"] == 0
