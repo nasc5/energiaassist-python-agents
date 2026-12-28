@@ -19,6 +19,7 @@ def _validated_units(
     units: dict[str, dict[str, str]] = {}
     labels: set[str] = set()
     reviewers: set[str] = set()
+    categories: dict[str, str] = {}
     for item in annotations:
         if not isinstance(item, dict):
             raise TypeError("Each annotation must be a dictionary")
@@ -31,13 +32,19 @@ def _validated_units(
             raise ValueError("reviewer_id must be a non-empty string")
         if not isinstance(label, str) or not label.strip():
             raise ValueError("label must be a non-empty string")
+        category = item.get("category", "unspecified")
+        if not isinstance(category, str) or not category.strip():
+            raise ValueError("category must be a non-empty string")
+        if unit_id in categories and categories[unit_id] != category:
+            raise ValueError(f"Conflicting categories for unit {unit_id}")
+        categories[unit_id] = category
         unit = units.setdefault(unit_id, {})
         if reviewer_id in unit:
             raise ValueError(f"Duplicate annotation for {unit_id}/{reviewer_id}")
         unit[reviewer_id] = label
         reviewers.add(reviewer_id)
         labels.add(label)
-    return units, sorted(labels), {reviewer: 1 for reviewer in reviewers}
+    return units, sorted(labels), {reviewer: 1 for reviewer in reviewers}, categories
 
 
 def _fleiss(units: dict[str, dict[str, str]], labels: list[str]) -> dict[str, Any]:
@@ -128,12 +135,54 @@ def evaluate_multi_rater_agreement(
     are allowed for alpha, but prevent Fleiss' kappa unless every unit remains
     equally rated. Labels are nominal and discovered from the supplied data.
     """
-    units, labels, reviewer_count = _validated_units(annotations)
+    units, labels, reviewer_count, categories = _validated_units(annotations)
     if len(reviewer_count) < 3:
         raise ValueError("At least three distinct reviewers are required")
     distribution = Counter(
         label for ratings in units.values() for label in ratings.values()
     )
+    by_category = {}
+    for category in sorted(set(categories.values())):
+        category_units = {
+            unit: ratings for unit, ratings in units.items()
+            if categories[unit] == category
+        }
+        category_labels = sorted({
+            label for ratings in category_units.values() for label in ratings.values()
+        })
+        category_distribution = Counter(
+            label for ratings in category_units.values() for label in ratings.values()
+        )
+        by_category[category] = {
+            "unit_count": len(category_units),
+            "label_counts": {
+                label: category_distribution[label] for label in category_labels
+            },
+            "fleiss_kappa": _fleiss(category_units, category_labels),
+            "krippendorff_alpha_nominal": _krippendorff_alpha(
+                category_units, category_labels
+            ),
+        }
+    leave_one_reviewer_out = {}
+    for excluded in sorted(reviewer_count):
+        reduced = {
+            unit: {
+                reviewer: label for reviewer, label in ratings.items()
+                if reviewer != excluded
+            }
+            for unit, ratings in units.items()
+        }
+        reduced = {unit: ratings for unit, ratings in reduced.items() if ratings}
+        reduced_labels = sorted({
+            label for ratings in reduced.values() for label in ratings.values()
+        })
+        leave_one_reviewer_out[excluded] = {
+            "remaining_reviewer_count": len(reviewer_count) - 1,
+            "fleiss_kappa": _fleiss(reduced, reduced_labels),
+            "krippendorff_alpha_nominal": _krippendorff_alpha(
+                reduced, reduced_labels
+            ),
+        }
     return {
         "unit_count": len(units),
         "reviewer_count": len(reviewer_count),
@@ -145,6 +194,8 @@ def evaluate_multi_rater_agreement(
         },
         "fleiss_kappa": _fleiss(units, labels),
         "krippendorff_alpha_nominal": _krippendorff_alpha(units, labels),
+        "by_category": by_category,
+        "leave_one_reviewer_out": leave_one_reviewer_out,
         "interpretation": (
             "Agreement quantifies consistency among the sampled reviewers. "
             "It does not establish factual truth, semantic entailment, evidence "
