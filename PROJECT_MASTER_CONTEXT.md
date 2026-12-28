@@ -321,3 +321,16 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Estado de governança preservado: PR #2 permanece aberto em Draft; nenhum merge, serviço pago ou permissão adicional foi habilitado.
 
 - A primeira execução da nova CI identificou um erro Ruff F841 (variável local não utilizada) em `test_multi_turn_robustness.py`; a variável foi removida no commit corretivo `cda89c66e2872bc849e213fc18b2b88bbb9e61a9`. A CI desse commit ainda precisa ser observada; não considerar a tranche validada até os checks terminarem.
+
+
+## 15. Avaliação explícita de claims, citações e consistência — 28/12/2026
+
+- Novo módulo offline `projects/energiaassist/app/evidence_fidelity.py` (commit `fefddf9f07a759c9830115197866489f9817db0a`) para comparar IDs de claims e evidências fornecidos pelo benchmark, sem inferência lexical de verdade.
+- Testes dedicados em `projects/energiaassist/tests/test_evidence_fidelity.py` (commit `bbf8422def4d1dee580415571667ee0eae9c11e1`).
+- Métricas: precision/recall/F1 de claims; taxa de claims não suportadas (inclui IDs desconhecidos); precision/recall de citações; cobertura de evidências obrigatórias; contagem de citações proibidas; consistência de claims invariantes entre casos relacionados.
+- Validações: IDs únicos; separação entre claims suportadas e contraditas; evidências obrigatórias pertencem ao conjunto permitido; proibição de evidência simultaneamente permitida e proibida; saídas duplicadas/desconhecidas rejeitadas; denominadores vazios retornam `None`.
+- Protocolo atualizado em `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md` (commit `0c679e3adeeb543126ace2d170730a8dcab1b292`).
+- Limitação fundamental: métricas avaliam identificadores rotulados por humanos, não entailment semântico, autoridade documental, vigência jurídica ou verdade factual. Consistência verifica apenas invariantes declaradas; diferenças contextuais legítimas não devem ser penalizadas.
+- Implementação e testes são offline; nenhuma API de modelo, serviço externo, infraestrutura ou recurso pago foi habilitado.
+- **CI ainda não verificada para os commits desta tranche.** Consultar runs do HEAD atual, ler logs de falhas e corrigir antes de declarar concluída.
+- Governança preservada: PR #2 continua em Draft e sem merge; não alterar permissões do GitHub Actions.
