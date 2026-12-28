@@ -209,3 +209,30 @@ adjudicate whether context was interpreted correctly, whether cited documents
 are authoritative and current, and whether abstention is justified. Do not
 treat the synthetic examples as evidence of real tariff values or regulatory
 validity.
+
+
+## Explicit claim, citation and consistency evaluation
+
+The offline module `app/evidence_fidelity.py` evaluates structured outputs against
+human-authored identifiers. Cases may label `supported_claim_ids`,
+`contradicted_claim_ids`, `required_evidence_ids`, `allowed_evidence_ids`,
+`forbidden_evidence_ids`, and (for related questions)
+`consistency_group` with `invariant_claim_ids`. Runner outputs provide
+`case_id`, `claim_ids` and `evidence_ids`.
+
+The report includes claim precision/recall/F1, unsupported-claim rate,
+citation precision/recall, required-evidence coverage, forbidden-citation
+counts and consistency coverage for declared invariants. Unknown returned
+claim identifiers count as unsupported. Empty denominators are reported as
+`None`, not zero. Missing outputs are retained as empty predictions;
+duplicate or unknown output case IDs and contradictory label definitions
+are rejected.
+
+These are identifier-level benchmark metrics, not semantic entailment.
+They depend on correct and independently reviewed labels; allowed citation
+membership does not prove that a source supports a claim, is authoritative,
+or was in force on the relevant date. Consistency checks only the invariants
+explicitly declared by benchmark authors and do not penalize legitimate
+context-dependent differences. Use human adjudication and representative,
+versioned evidence sets before making quality claims. Tests remain offline
+and do not invoke LLMs or paid services.
