@@ -348,3 +348,16 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Limitação: `authority_rank` é ordinal definido pelo benchmark, não hierarquia jurídica universal. Sobreposição não prova contradição; o helper não verifica autenticidade, conteúdo, cadeia de revogação/supersession, jurisdição, alterações ou validade jurídica.
 - Tudo permanece offline e sem serviços pagos. CI desta tranche ainda precisa ser consultada antes de declarar validação.
 - PR #2 continua aberto em Draft e sem merge.
+
+
+## 17. Rastreabilidade ponta a ponta de evidências — 28/12/2026
+
+- Adicionado `projects/energiaassist/app/evidence_lineage.py` (commit `07269710222cd2bd9509fac5ec803a8878129c3a`) para validar a cadeia documento/versão → chunk/página/hash do trecho → claim → resposta → citação.
+- O validador detecta referências inexistentes, associação claim/resposta incorreta, documento divergente do chunk, versão, página ou hash incompatíveis, citações duplicadas, claims sem evidência e chunks sem citação.
+- Relatório inclui cobertura de claims com evidência, cobertura de chunks citados, órfãos, taxa e motivos de citações inválidas e indicador de completude. Denominadores vazios retornam `None`.
+- Fixture sintética `projects/energiaassist/tests/fixtures/evidence_lineage_cases.json` (commit `99c964c8d03a0bd8435ef3f6b1715126fb3fb977`) e testes `projects/energiaassist/tests/test_evidence_lineage.py` (commit `d03ddcc68a7bd9734711e9006dbe5a75c070fc14`).
+- Correção de ordenação Ruff em `document_provenance.py`: commit `81dc53831d32d06c5830e564d29fe6b138d77fa5`.
+- Protocolo atualizado para descrever esquema, métricas, cenários sintéticos e limites epistemológicos.
+- Limitação: consistência de IDs, versão, página e hash não prova entailment semântico, autenticidade, autoridade, vigência jurídica ou correção da resposta. Requer revisão humana e governança documental.
+- Implementação offline; nenhum modelo, API externa, infraestrutura ou serviço pago foi habilitado. PR #2 permanece Draft e sem merge.
+- **CI da tranche em andamento/pendente de consulta para o HEAD final.** Não considerar validada até a conclusão de testes, Ruff, Bandit, auditoria de dependências e CodeQL.
