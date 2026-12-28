@@ -107,3 +107,18 @@ checks are not semantic correctness checks. Before publishing comparative
 claims, use representative held-out cases, human adjudication, repeated runs
 for stochastic systems, and uncertainty intervals. The included tests use
 local deterministic callables and no paid services.
+
+### Paired bootstrap uncertainty
+
+The comparative evaluator resamples paired case-level differences using a
+fixed seed and percentile bootstrap intervals (default 2,000 resamples). Both
+strategies are evaluated on the same cases, preserving the pairing. The
+reported intervals describe uncertainty from sampling cases in the benchmark;
+they do not quantify stochastic model-run variability, dependence between
+related cases, distribution shift or human-label error. Small benchmark sets
+can produce unstable and coarse intervals. Report the case count, sampling
+frame, seed and number of resamples, and do not interpret an interval as a
+causal effect or a guarantee of production performance. For stochastic
+strategies, repeat each case across independent runs and use a hierarchical
+or cluster-aware design rather than treating repeated outputs as independent
+cases.
