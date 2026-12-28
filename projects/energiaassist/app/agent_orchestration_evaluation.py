@@ -1,8 +1,7 @@
 """Offline comparison metrics for single-agent and multi-agent systems."""
 import random
 import time
-from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, Callable, Iterable
 
 
 def evaluate_orchestration_strategies(
