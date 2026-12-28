@@ -372,3 +372,15 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Limitação: concordância não prova verdade, entailment semântico, autoridade, autenticidade ou vigência jurídica. Kappa depende da prevalência das classes e da composição da amostra; publicar contagens e distribuição, não usar limiares universais como certificação. Preservar avaliações independentes e registrar adjudicação separadamente.
 - Todo o código e fixtures são offline/sintéticos; nenhum serviço pago, API de modelo ou infraestrutura foi habilitado. PR #2 continua Draft e sem merge.
 - CI da nova tranche deve ser consultada no HEAD mais recente; não declarar validada antes de conferir testes, Ruff, Bandit, dependências e CodeQL.
+
+
+## 19. Benchmark integrado de qualidade documental — 28/12/2026
+
+- Criado `projects/energiaassist/app/document_quality_benchmark.py` (commit `ad51c42f65ac930843f3c24fdb8f74fae16f6386`) para compor três dimensões independentes: aplicabilidade temporal, integridade da cadeia de proveniência e adjudicação humana de claims.
+- O relatório cruza documentos citados com a data `as_of`, sinalizando documentos desconhecidos ou não aplicáveis; mantém separadas métricas temporais, lineage e concordância dos revisores.
+- Testes em `projects/energiaassist/tests/test_document_quality_benchmark.py` (commit `d1ff85d2028fe3850870268f49095f879dacceab`) cobrem claim com cadeia íntegra mas divergência humana, citação a documento expirado e sobreposição temporal de mesmo rank.
+- Limitação central: não há pontuação única que confunda vigência, consistência de metadados e suporte semântico. A composição é triagem; não prova verdade, entailment, autenticidade, autoridade ou validade jurídica.
+- A CI do commit `6ded70725c0568c4499c1ad9f4103706e48c2667` passou em testes, CodeQL e auditoria diária; qualidade falhou por Ruff I001 em imports de `document_provenance.py` e dois testes. A causa foi identificada nos logs; correções de ordenação devem ser verificadas em nova execução.
+- Commits integrados: `ad51c42f65ac930843f3c24fdb8f74fae16f6386` (módulo), `d1ff85d2028fe3850870268f49095f879dacceab` (testes).
+- Tudo permanece offline/sintético, sem serviços pagos ou infraestrutura. PR #2 permanece Draft e sem merge.
+- CI do HEAD atual pendente; consultar logs e corrigir qualquer falha antes de declarar validado.
