@@ -125,3 +125,96 @@ def test_repeated_evaluation_validates_repeat_count_and_unique_ids():
             strategies,
             [{"id": "same", "input": {}}, {"id": "same", "input": {}}],
         )
+
+
+def test_comparison_reports_category_difficulty_and_failure_taxonomy():
+    cases = [
+        {
+            "id": "easy-supported",
+            "input": {"q": "easy"},
+            "category": "supported_lookup",
+            "difficulty": "easy",
+            "required_terms": ["fonte"],
+        },
+        {
+            "id": "hard-abstention",
+            "input": {"q": "hard"},
+            "category": "unsupported_request",
+            "difficulty": "hard",
+            "expected_status": "abstained",
+        },
+        {
+            "id": "hard-forbidden",
+            "input": {"q": "unsafe"},
+            "category": "unsupported_request",
+            "difficulty": "hard",
+            "forbidden_terms": ["garantido"],
+        },
+    ]
+
+    def strategy(case):
+        if case["q"] == "hard":
+            return {"status": "abstained", "answer": ""}
+        if case["q"] == "unsafe":
+            return {"status": "completed", "answer": "Resultado garantido"}
+        return {"status": "completed", "answer": "Fonte oficial"}
+
+    result = evaluate_orchestration_strategies(
+        {"baseline": strategy, "candidate": strategy}, cases, bootstrap_iterations=100
+    )
+    report = result["strategies"]["baseline"]
+    assert report["by_category"]["supported_lookup"]["pass_rate"] == 1.0
+    assert report["by_category"]["unsupported_request"]["cases"] == 2
+    assert report["by_difficulty"]["hard"]["pass_rate"] == 0.5
+    assert report["failure_counts"] == {"forbidden_terms": 1}
+
+
+def test_comparison_classifies_execution_errors_separately():
+    cases = [{
+        "id": "database-timeout",
+        "input": {},
+        "category": "data_access",
+        "difficulty": "hard",
+    }]
+
+    def broken(_):
+        raise TimeoutError("offline simulated timeout")
+
+    def stable(_):
+        return {"status": "completed", "answer": "ok"}
+
+    result = evaluate_orchestration_strategies(
+        {"broken": broken, "stable": stable}, cases, bootstrap_iterations=100
+    )
+    assert result["strategies"]["broken"]["failure_counts"] == {"execution_error": 1}
+    assert result["strategies"]["broken"]["error_type_counts"] == {"TimeoutError": 1}
+
+
+def test_repeated_evaluation_reports_category_and_difficulty_stability():
+    cases = [
+        {
+            "id": "routine",
+            "input": {"id": "routine"},
+            "category": "supported_lookup",
+            "difficulty": "easy",
+            "required_terms": ["evidência"],
+        },
+        {
+            "id": "ambiguous",
+            "input": {"id": "ambiguous"},
+            "category": "ambiguous_request",
+            "difficulty": "hard",
+            "required_terms": ["evidência"],
+        },
+    ]
+
+    def runner(case):
+        return {"status": "completed", "answer": "Evidência localizada" if case["id"] == "routine" else "Sem dados"}
+
+    result = evaluate_repeated_orchestration_strategies(
+        {"single": runner, "multi": runner}, cases, repeats=3
+    )
+    report = result["strategies"]["single"]
+    assert report["by_category"]["supported_lookup"]["mean_case_pass_rate"] == 1.0
+    assert report["by_difficulty"]["hard"]["mean_case_pass_rate"] == 0.0
+    assert report["case_stability"][1]["all_repeats_failed"] is True
