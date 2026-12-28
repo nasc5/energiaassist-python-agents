@@ -182,3 +182,39 @@ Envie este arquivo ao novo chat ou forneça o link GitHub e diga:
 > “Leia integralmente o PROJECT_MASTER_CONTEXT.md e continue o trabalho. Primeiro confira os HEADs e a CI dos quatro PRs. Respeite as regras de custo zero, não faça merge e atualize o documento mestre a cada etapa.”
 
 O novo chat deve consultar o GitHub novamente; este documento é histórico de transferência, não substitui a verificação do estado atual dos repositórios.
+
+## 11. Automação de manutenção contínua — configuração autorizada em 27/12/2026
+
+A usuária autorizou:
+- Frequência: verificações por evento + auditoria diária (`event_daily`).
+- Correções: abrir PRs para revisão humana (`pr`).
+- Restrição absoluta: custo zero; não ativar nada que possa gerar cobrança.
+
+### Visibilidade e custo
+Os quatro repositórios foram consultados via metadados GitHub e estavam públicos (`private=false`), portanto os GitHub-hosted runners padrão para repositórios públicos não consomem minutos pagos. Nenhum plano, runner self-hosted, infraestrutura, segredo externo ou serviço pago foi habilitado. Se a visibilidade mudar para privada, reavaliar custos antes de executar automações.
+
+### Workflows adicionados
+Em cada branch de trabalho foi adicionado `.github/workflows/daily-maintenance.yml`:
+- SolarScope: commit `6a5ebe0c3f90fe49bddccfd77e2789d1af22b7f3`.
+- GridFlow: commit `3fa640a5c209b422bbff819de3ca27576ebc7c43`.
+- RegulaDocs: commit `23e163b2d937f2520cc882e241ca5f9f66bab1a0`.
+- EnergiaAssist: commit `fc3f67a60c1b295ff6ae5578242c636933251b26`.
+
+### Comportamento
+- Auditoria agendada diariamente às 06:17 UTC (cron `17 6 * * *`).
+- Também permite execução manual (`workflow_dispatch`).
+- Verifica push nas branches `feat/**` quando os arquivos relevantes mudam e PRs quando código/configuração muda.
+- Instala dependências do projeto e Ruff, roda lint.
+- Só tenta correções suportadas pelo próprio Ruff; se houver alteração, roda Ruff novamente e executa a suíte pytest.
+- Se as verificações passarem, cria branch de manutenção e PR; não faz merge.
+- Se a correção não for segura ou os testes falharem, não cria PR de correção. O workflow fica com falha para inspeção humana.
+- Permissões declaradas são limitadas a contents e pull-requests para permitir criar branch/PR.
+
+### Limitação crítica de ativação
+GitHub Actions só executa eventos `schedule` a partir da branch padrão (`main`). Os quatro workflows foram adicionados às branches de trabalho associadas aos PRs #2, sem merge. Portanto, a auditoria diária **ainda não está ativa**. O workflow só começará a executar diariamente após o arquivo ser integrado à branch padrão de cada repositório. Não fazer merge automaticamente: requer revisão/decisão da usuária. Até lá, alterações na branch de trabalho podem disparar o workflow por push, conforme os filtros definidos, mas isso não equivale ao agendamento diário em produção.
+
+### Limitações de autocorreção
+A autocorreção é deliberadamente restrita a correções Ruff consideradas seguras. Não reescreve lógica estatística, não altera resultados de benchmarks, não atualiza dependências automaticamente e não corrige falhas funcionais ou científicas por heurística. Essas situações exigem diagnóstico e PR com revisão humana. O workflow não é um agente de desenvolvimento autônomo e não substitui revisão técnica.
+
+### Verificações após inclusão
+Os commits foram enviados às branches. É necessário consultar os runs dos commits mais recentes e validar sintaxe YAML, instalação e testes. A existência do workflow na branch não prova que o agendamento está ativo; confirmar após merge em `main`.
