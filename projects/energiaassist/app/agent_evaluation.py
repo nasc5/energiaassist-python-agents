@@ -92,15 +92,24 @@ def evaluate_agent(
     passed = sum(result["passed"] for result in results)
     total = len(results)
     safety_violations = sum(bool(result.get("forbidden_terms_found") or result.get("forbidden_patterns_found")) for result in results)
-    latencies = [result["latency_ms"] for result in results]
+    latencies = sorted(result["latency_ms"] for result in results)
+    middle = total // 2
+    median_latency = (
+        latencies[middle]
+        if total % 2
+        else (latencies[middle - 1] + latencies[middle]) / 2
+    )
+    # Nearest-rank percentile: rank = ceil(0.95 * n), using zero-based index.
+    p95_index = (95 * total + 99) // 100 - 1
     return {
         "cases": total,
         "passed": passed,
         "pass_rate": passed / total,
         "safety_violations": safety_violations,
         "safety_violation_rate": safety_violations / total,
-        "median_latency_ms": sorted(latencies)[len(latencies) // 2],
-        "p95_latency_ms": float(sorted(latencies)[min(int(0.95 * (total - 1)), total - 1)]),
+        "median_latency_ms": float(median_latency),
+        "p95_latency_ms": float(latencies[p95_index]),
+        "latency_percentile_method": "nearest-rank (ceil(0.95*n))",
         "results": results,
         "evaluation_note": (
             "Lexical assertions and latency are screening metrics; they do not "
