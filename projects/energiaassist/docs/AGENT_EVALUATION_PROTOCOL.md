@@ -310,3 +310,28 @@ universal thresholds to certify quality. Agreement is not truth: it does not
 prove semantic entailment, source authority, authenticity or legal validity.
 Disagreements require documented human resolution. All fixtures are
 synthetic; tests are offline and invoke no model or paid service.
+
+
+## Integrated document-quality benchmark
+
+The offline `app/document_quality_benchmark.py` composes three distinct
+evaluators: temporal applicability (`document_provenance.py`), metadata
+lineage from document/version through chunk, claim, answer and citation
+(`evidence_lineage.py`), and independent two-reviewer adjudication
+(`claim_adjudication.py`). It additionally flags citations whose document
+is unknown or not applicable on the explicit `as_of` date.
+
+The report preserves each dimension separately and emits a review flag when
+there is a temporal same-rank overlap, incomplete lineage, reviewer
+disagreement, or citation to an unknown/non-applicable document. This is a
+triage signal, not an automated legal or factual decision. A temporal
+applicability flag is based only on declared metadata; a lineage match checks
+IDs/version/page/hash, not semantic support; reviewer agreement is not truth.
+
+Tests cover a fully linked but reviewer-disputed claim, a citation to an
+expired document, and same-rank temporal overlap. All records are synthetic.
+For a real evaluation, use immutable source versions, independently reviewed
+claim/evidence labels, documented reviewer adjudication and representative
+held-out cases. Never collapse temporal validity, provenance consistency and
+semantic support into one unqualified quality score. The benchmark is offline
+and uses no model APIs or paid services.
