@@ -3,8 +3,6 @@
 The harness evaluates a supplied callable. It does not call external LLM APIs,
 send messages, write to the outbox, or perform external side effects.
 """
-from __future__ import annotations
-
 import re
 import time
 from collections.abc import Callable, Iterable
