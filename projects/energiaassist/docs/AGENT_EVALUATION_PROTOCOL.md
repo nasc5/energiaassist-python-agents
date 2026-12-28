@@ -285,3 +285,28 @@ authoritative or legally effective, or that the answer is correct. Production
 use still requires immutable source capture, extraction quality checks,
 human-reviewed claim-to-evidence labels and legal/source governance. Tests
 run offline and do not call models, external APIs or paid services.
+
+
+## Human claim-to-evidence adjudication and reviewer agreement
+
+The offline module `app/claim_adjudication.py` compares two independent
+reviewers' structured labels for the same claim IDs. The controlled rubric is
+`supported`, `contradicted` or `insufficient_evidence`. It reports the
+reviewer confusion matrix, raw observed agreement, chance-expected agreement,
+Cohen's kappa, unmatched claim IDs and explicit disagreements. Duplicate
+annotations, unknown labels and malformed evidence-ID lists are rejected.
+Undefined agreement metrics are `None` when there is no overlap or kappa is
+undefined because expected agreement is 1.
+
+The synthetic fixture `tests/fixtures/claim_adjudication_cases.json` includes
+agreement, disagreement and unmatched claims. Tests cover the report,
+empty overlap and invalid annotations. Reviewers should label independently
+before discussion; preserve original labels, then record a separate
+adjudicated label, rationale, evidence references and adjudicator identity.
+
+Cohen's kappa is sensitive to class prevalence and sample composition. Report
+the number of common claims and class distribution alongside it; do not use
+universal thresholds to certify quality. Agreement is not truth: it does not
+prove semantic entailment, source authority, authenticity or legal validity.
+Disagreements require documented human resolution. All fixtures are
+synthetic; tests are offline and invoke no model or paid service.
