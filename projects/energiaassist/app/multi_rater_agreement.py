@@ -194,14 +194,15 @@ def bootstrap_multi_rater_document_clusters(
     estimates = []
     undefined = 0
     for _ in range(n_resamples):
-        sample = []
-        for _ in documents:
-            sample.extend(grouped[rng.choice(documents)])
-        # Bootstrap samples duplicate document/unit identifiers by design.
-        renamed = [
-            {**row, "unit_id": f"{row['document_id']}::{draw}:{row['unit_id']}"}
-            for draw, row in enumerate(sample)
-        ]
+        renamed = []
+        for draw in range(len(documents)):
+            selected_document = rng.choice(documents)
+            for row in grouped[selected_document]:
+                renamed.append({
+                    **row,
+                    "document_id": f"{selected_document}::draw-{draw}",
+                    "unit_id": f"{selected_document}::draw-{draw}::{row['unit_id']}",
+                })
         alpha = evaluate_multi_rater_agreement(renamed)["krippendorff_alpha_nominal"]["estimate"]
         if alpha is None:
             undefined += 1
