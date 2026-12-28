@@ -5,9 +5,9 @@ send messages, write to the outbox, or perform external side effects.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 import re
 import time
-from collections.abc import Callable, Iterable
 from typing import Any
 
 
