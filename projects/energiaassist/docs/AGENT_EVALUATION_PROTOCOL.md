@@ -260,3 +260,28 @@ follow supersession chains, interpret jurisdiction, amendments, transitional
 rules or determine legal validity. Production use requires authoritative
 source registries, content-level comparison and qualified human review.
 All tests are local and no network, model API or paid service is used.
+
+
+## End-to-end document-to-answer evidence lineage
+
+The offline module `app/evidence_lineage.py` validates the declared chain
+from document and source version to chunk metadata, claim, answer and citation.
+Each citation must resolve to an existing answer, claim and chunk; the claim
+must belong to that answer; and the document, version, page and excerpt hash
+must match the referenced chunk. Duplicate citations and broken references
+are reported. The report includes claim-evidence and chunk-citation coverage,
+orphan identifiers, invalid-citation reasons and an overall completeness flag.
+Undefined coverage denominators are returned as `None`.
+
+The fixture `tests/fixtures/evidence_lineage_cases.json` is synthetic and
+includes a valid chain, a claim without evidence, an uncited chunk, an
+excerpt-hash mismatch and an unknown document. Regression tests also cover
+empty denominators, chunk/document version mismatch and unknown answer
+references. No real regulatory excerpts or customer data are included.
+
+This is metadata-level lineage validation only. A matching hash and identifier
+do not establish that an excerpt entails a claim, that a document is authentic,
+authoritative or legally effective, or that the answer is correct. Production
+use still requires immutable source capture, extraction quality checks,
+human-reviewed claim-to-evidence labels and legal/source governance. Tests
+run offline and do not call models, external APIs or paid services.
