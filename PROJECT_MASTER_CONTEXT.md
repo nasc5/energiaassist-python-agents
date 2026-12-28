@@ -405,3 +405,15 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Limitações: o bootstrap por documento trata dependência intradocumento, mas não dependência entre documentos relacionados, viés de seleção, erro de rótulo ou validade semântica. Poucos clusters tornam os intervalos instáveis; reportar número e tamanhos dos clusters. Tudo permanece offline e sintético.
 - CI da tranche de robustez anterior ainda requer correção/validação Ruff: os logs mostraram I001 persistente nos imports de `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`, apesar das tentativas de reordenação. Não declarar qualidade aprovada até corrigir conforme o patch exato do Ruff e validar a CI do HEAD final.
 - A nova CI do bootstrap por documento ainda precisa ser consultada no HEAD mais recente. Nenhum merge, alteração de permissões ou recurso pago foi habilitado.
+
+
+## 22. Concordância nominal multiavaliador e bootstrap documental — 28/12/2026
+
+- Adicionado `projects/energiaassist/app/multi_rater_agreement.py` para avaliação de três ou mais revisores.
+- Fleiss' kappa é calculado somente quando todas as unidades têm o mesmo número de avaliações (pelo menos duas); em desenho desbalanceado, a métrica fica explicitamente indisponível, sem imputação.
+- Alfa nominal de Krippendorff permite avaliações ausentes e exclui unidades com menos de duas avaliações, informando a contagem. Distribuição de classes, revisores e avaliações por unidade são reportados.
+- Adicionado bootstrap percentil por cluster de documento para alfa nominal, com seed e contagem de réplicas válidas/indefinidas. Cada reamostragem renomeia unidades por ocorrência do documento para preservar todas as avaliações da unidade.
+- Testes sintéticos em `projects/energiaassist/tests/test_multi_rater_agreement.py`; fixture em `projects/energiaassist/tests/fixtures/multi_rater_agreement_cases.json`.
+- A tranche também corrigiu os três imports I001 apontados pelo Ruff em `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`. A ordenação exata precisa ser confirmada pela nova CI; commits de correção: `0e1cf4d`, `9a2bf70`, `acb5555`.
+- Limitações: Fleiss exige desenho balanceado; alfa nominal pressupõe categorias nominais e unidades comparáveis. Coeficientes não provam verdade, suporte semântico, autoridade documental ou validade jurídica. Bootstrap de documentos não resolve viés de seleção ou dependência entre documentos.
+- Código e fixtures são offline; nenhum serviço pago foi habilitado. PR #2 permanece Draft e sem merge.
