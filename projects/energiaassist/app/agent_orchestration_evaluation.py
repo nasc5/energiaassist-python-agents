@@ -1,4 +1,5 @@
 """Offline comparison metrics for single-agent and multi-agent systems."""
+import random
 import time
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -7,6 +8,9 @@ from typing import Any
 def evaluate_orchestration_strategies(
     strategies: dict[str, Callable[[dict[str, Any]], dict[str, Any]]],
     cases: Iterable[dict[str, Any]],
+    *,
+    bootstrap_iterations: int = 2000,
+    random_seed: int = 2026,
 ) -> dict[str, Any]:
     """Compare injected strategies on the same cases using deterministic checks.
 
@@ -21,9 +25,18 @@ def evaluate_orchestration_strategies(
         if not isinstance(name, str) or not name.strip() or not callable(runner):
             raise TypeError("Strategies require non-empty names and callable values")
 
+    if isinstance(bootstrap_iterations, bool) or not isinstance(bootstrap_iterations, int) or bootstrap_iterations < 100:
+        raise ValueError("bootstrap_iterations must be an integer of at least 100")
+    if isinstance(random_seed, bool) or not isinstance(random_seed, int):
+        raise TypeError("random_seed must be an integer")
+
     rows = list(cases)
     if not rows:
         raise ValueError("At least one benchmark case is required")
+
+    case_ids = [str(case.get("id", index)) if isinstance(case, dict) else str(index) for index, case in enumerate(rows)]
+    if len(set(case_ids)) != len(case_ids):
+        raise ValueError("Case identifiers must be unique")
 
     reports: dict[str, dict[str, Any]] = {}
     per_case: list[dict[str, Any]] = []
@@ -92,25 +105,56 @@ def evaluate_orchestration_strategies(
 
     names = list(reports)
     pairwise = []
+    rng = random.Random(random_seed)
+
+    def percentile(values: list[float], probability: float) -> float:
+        ordered = sorted(values)
+        position = (len(ordered) - 1) * probability
+        lower = int(position)
+        upper = min(lower + 1, len(ordered) - 1)
+        weight = position - lower
+        return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+    def bootstrap_interval(values: list[float]) -> dict[str, float]:
+        estimates = []
+        for _ in range(bootstrap_iterations):
+            sample = [values[rng.randrange(len(values))] for _ in values]
+            estimates.append(sum(sample) / len(sample))
+        return {
+            "lower_95": round(percentile(estimates, 0.025), 6),
+            "upper_95": round(percentile(estimates, 0.975), 6),
+        }
     for left_index, left in enumerate(names):
         for right in names[left_index + 1:]:
+            left_results = reports[left]["results"]
+            right_results = reports[right]["results"]
+            pass_differences = [
+                float(right_item["passed"]) - float(left_item["passed"])
+                for left_item, right_item in zip(left_results, right_results, strict=True)
+            ]
+            latency_differences = [
+                right_item["latency_ms"] - left_item["latency_ms"]
+                for left_item, right_item in zip(left_results, right_results, strict=True)
+            ]
             pairwise.append({
                 "left": left,
                 "right": right,
-                "pass_rate_difference": round(
-                    reports[right]["pass_rate"] - reports[left]["pass_rate"], 6
-                ),
-                "mean_latency_difference_ms": round(
-                    reports[right]["mean_latency_ms"] - reports[left]["mean_latency_ms"], 3
-                ),
+                "pass_rate_difference": round(sum(pass_differences) / len(pass_differences), 6),
+                "pass_rate_difference_bootstrap_95_ci": bootstrap_interval(pass_differences),
+                "mean_latency_difference_ms": round(sum(latency_differences) / len(latency_differences), 3),
+                "mean_latency_difference_bootstrap_95_ci_ms": bootstrap_interval(latency_differences),
+                "paired_case_count": len(pass_differences),
             })
     return {
         "strategies": reports,
         "pairwise_differences": pairwise,
         "paired_cases": per_case,
+        "bootstrap": {"iterations": bootstrap_iterations, "random_seed": random_seed, "resampling_unit": "paired_case"},
         "evaluation_note": (
             "Lexical benchmark outcomes are screening metrics, not semantic "
-            "quality, causal evidence or proof of generalization. Use human "
-            "adjudication and repeated representative datasets before claims."
+            "quality, causal evidence or proof of generalization. Bootstrap "
+            "intervals resample paired cases and describe case-sampling uncertainty; "
+            "they do not capture stochastic-run variability or clustered dependence. "
+            "Use human adjudication, repeated runs and representative held-out data."
         ),
     }
