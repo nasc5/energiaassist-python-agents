@@ -6,7 +6,6 @@ not create LLM clients, execute tools, access databases or perform side effects.
 from collections.abc import Callable, Iterable
 from typing import Any
 
-
 Agent = Callable[[dict[str, Any]], dict[str, Any]]
 
 
