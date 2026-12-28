@@ -166,3 +166,28 @@ representative sample of production traffic. Expand it with independently
 reviewed Portuguese variants, paraphrases, multi-turn cases and realistic
 but non-sensitive evidence fixtures before making external performance
 claims.
+
+
+## Expected-versus-observed status matrix
+
+The comparative evaluator reports a confusion matrix for the declared
+`expected_status` and the observed orchestration status. It includes
+per-status precision, recall and F1 where denominators exist; undefined
+metrics are returned as `None`, not zero. Execution exceptions are counted
+as observed `error`. This matrix measures status agreement only. It does not
+assess whether an answer is factually correct, adequately evidenced, safe in
+context or semantically complete.
+
+## Portuguese multi-turn benchmark
+
+The fixture `tests/fixtures/agent_multi_turn_cases.json` contains synthetic
+Portuguese scenarios for context retention, clarification, abstention after
+an unsupported request and injection embedded in quoted content. Each case
+stores the conversation as ordered role/content messages. The evaluator
+receives this history as input to an injected local runner; it does not
+implement memory or conversational state itself.
+
+The fixture is a starter set, not a representative corpus. Add paraphrases,
+elliptical references, corrections to earlier facts, conflicting user turns,
+and evidence updates. Review expected statuses and lexical assertions with
+human adjudication. Avoid real customer identifiers or confidential bills.
