@@ -119,3 +119,55 @@ def test_bootstrap_handles_resamples_with_fewer_than_three_distinct_reviewers():
     )
     assert report["krippendorff_alpha_nominal"]["valid_resamples"] == 150
     assert report["krippendorff_alpha_nominal"]["undefined_resamples"] == 0
+
+
+def test_reviewer_prevalence_reports_descriptive_class_differences():
+    rows = _balanced()
+    report = evaluate_multi_rater_agreement(rows)
+    assert report["reviewer_prevalence"]["r1"]["rating_count"] == 4
+    assert set(
+        report["reviewer_prevalence"]["r1"]["difference_from_pooled_percentage_points"]
+    ) == set(report["labels"])
+
+
+def test_category_alpha_bootstrap_resamples_whole_documents_reproducibly():
+    rows = []
+    for category in ("regulatory", "technical"):
+        for document_index in range(2):
+            document = f"{category}-{document_index}"
+            for unit_index in range(2):
+                unit = f"{document}-claim-{unit_index}"
+                labels = ("supported", "contradicted") if unit_index == 0 else (
+                    "supported", "supported"
+                )
+                for reviewer, label in zip(("r1", "r2"), labels, strict=True):
+                    rows.append({
+                        "document_id": document,
+                        "unit_id": unit,
+                        "reviewer_id": reviewer,
+                        "label": label,
+                        "category": category,
+                    })
+    first = bootstrap_multi_rater_alpha_by_category(
+        rows, n_resamples=120, seed=31
+    )
+    second = bootstrap_multi_rater_alpha_by_category(
+        rows, n_resamples=120, seed=31
+    )
+    assert first == second
+    assert first["by_category"]["regulatory"]["document_count"] == 2
+    assert first["by_category"]["regulatory"]["valid_resamples"] == 120
+
+
+def test_category_alpha_bootstrap_marks_single_document_category_undefined():
+    rows = [
+        {"document_id": "only", "unit_id": "u", "reviewer_id": "r1",
+         "label": "supported", "category": "small"},
+        {"document_id": "only", "unit_id": "u", "reviewer_id": "r2",
+         "label": "contradicted", "category": "small"},
+    ]
+    result = bootstrap_multi_rater_alpha_by_category(rows, n_resamples=100)
+    assert result["by_category"]["small"]["document_count"] == 1
+    assert result["by_category"]["small"]["percentile_interval"] == {
+        "lower": None, "upper": None
+    }
