@@ -335,3 +335,12 @@ claim/evidence labels, documented reviewer adjudication and representative
 held-out cases. Never collapse temporal validity, provenance consistency and
 semantic support into one unqualified quality score. The benchmark is offline
 and uses no model APIs or paid services.
+
+
+## Bootstrap estratificado da concordância entre revisores
+
+O módulo `adjudication_robustness.py` estima intervalos percentis para concordância observada e kappa de Cohen por bootstrap pareado de claims. A unidade reamostrada é o claim completo, preservando juntas as duas avaliações independentes. Quando o campo `category` é fornecido, a reamostragem ocorre dentro de cada categoria e mantém os tamanhos de grupo observados; categorias ausentes são classificadas como `unspecified`.
+
+O relatório inclui estimativa pontual, limites do intervalo, número de réplicas válidas, réplicas em que o kappa ficou indefinido, contagem de claims por categoria, claims sem par, nível de confiança, semente e número de reamostragens. Réplicas com concordância esperada igual a um produzem kappa indefinido e são excluídas apenas do intervalo de kappa, com sua quantidade explicitada. O avaliador exige ao menos 100 réplicas.
+
+Os intervalos quantificam apenas incerteza de amostragem sob o desenho bootstrap especificado. Não capturam deriva entre revisores, dependência entre claims do mesmo documento quando essa estrutura não é modelada, erro de rótulo, verdade semântica ou generalização para tráfego real. O kappa é sensível à prevalência e deve ser apresentado junto das contagens, distribuição de classes e concordância observada. Se claims estiverem agrupados por documento, uma extensão futura deve reamostrar documentos como clusters, em vez de assumir independência entre claims do mesmo documento. Fixtures e testes permanecem sintéticos e offline.
