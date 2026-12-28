@@ -1,6 +1,7 @@
 import pytest
 
 from projects.energiaassist.app.multi_rater_agreement import (
+    bootstrap_multi_rater_alpha_by_category,
     bootstrap_multi_rater_document_clusters,
     evaluate_multi_rater_agreement,
 )
