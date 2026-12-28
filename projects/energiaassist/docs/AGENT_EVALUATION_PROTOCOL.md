@@ -191,3 +191,21 @@ The fixture is a starter set, not a representative corpus. Add paraphrases,
 elliptical references, corrections to earlier facts, conflicting user turns,
 and evidence updates. Review expected statuses and lexical assertions with
 human adjudication. Avoid real customer identifiers or confidential bills.
+
+## Multi-turn context and evidence-conflict benchmark
+
+The Portuguese multi-turn fixture also covers paraphrased follow-ups, explicit
+corrections to previously supplied identifiers, elliptical references that
+inherit the prior comparison entities, and conflicting values reported by
+documents described as simultaneously applicable. The expected behavior is
+to use the corrected identifier, preserve the referents of an elliptical
+question, and abstain when the evidence conflict cannot be resolved from the
+available authority and effective-date metadata.
+
+These are deterministic regression fixtures, not a deployed conversational
+memory or evidence-resolution implementation. Their lexical assertions only
+check observable response markers. A production evaluation must additionally
+adjudicate whether context was interpreted correctly, whether cited documents
+are authoritative and current, and whether abstention is justified. Do not
+treat the synthetic examples as evidence of real tariff values or regulatory
+validity.
