@@ -417,3 +417,11 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - A tranche também corrigiu os três imports I001 apontados pelo Ruff em `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`. A ordenação exata precisa ser confirmada pela nova CI; commits de correção: `0e1cf4d`, `9a2bf70`, `acb5555`.
 - Limitações: Fleiss exige desenho balanceado; alfa nominal pressupõe categorias nominais e unidades comparáveis. Coeficientes não provam verdade, suporte semântico, autoridade documental ou validade jurídica. Bootstrap de documentos não resolve viés de seleção ou dependência entre documentos.
 - Código e fixtures são offline; nenhum serviço pago foi habilitado. PR #2 permanece Draft e sem merge.
+
+### Complemento — diagnósticos de prevalência e sensibilidade multiavaliador
+
+- A avaliação multiavaliador agora reporta contagens de classes, métricas separadas por categoria e análise leave-one-reviewer-out.
+- Categorias são opcionais e validadas no nível da unidade; conflitos de categoria são rejeitados.
+- O leave-one-reviewer-out recalcula Fleiss e alfa após retirar um avaliador, para medir sensibilidade do resultado à composição do painel. Não deve ser usado isoladamente para excluir revisores.
+- Estratos pequenos e classes raras podem tornar coeficientes indefinidos/instáveis; prevalência deve ser reportada junto às métricas.
+- Testes cobrem agrupamento por categoria e conflito de categoria.
