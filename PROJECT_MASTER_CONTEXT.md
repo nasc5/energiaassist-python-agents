@@ -429,3 +429,13 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 
 - Robustez adicional: as réplicas do bootstrap por documentos calculam alfa nominal diretamente, permitindo que um documento reamostrado contenha apenas dois avaliadores distintos, desde que cada unidade utilizável tenha pelo menos duas avaliações. Isso evita rejeitar réplicas válidas apenas porque o painel local tem menos de três revisores.
 - Teste de regressão cobre painéis de revisores parcialmente sobrepostos entre documentos.
+
+
+### Complemento — bootstrap multiavaliador por categoria e prevalência por revisor (28/12/2026)
+
+- `multi_rater_agreement.py` agora reporta, para cada avaliador, contagens e proporções de classes e diferenças em pontos percentuais em relação à prevalência agregada. Essas diferenças são descritivas e não identificam viés causal nem confiabilidade individual; a distribuição dos casos atribuídos pode explicar diferenças.
+- Adicionada `bootstrap_multi_rater_alpha_by_category()`, com bootstrap percentil de alfa nominal por categoria e reamostragem de documentos inteiros dentro de cada categoria. As unidades e rótulos de cada documento são preservados.
+- Categorias com apenas um documento retornam intervalo indefinido (`None`) e réplicas indefinidas, sem simular informação inexistente. O relatório registra contagem de documentos/unidades, seed e réplicas válidas/indefinidas.
+- Testes sintéticos cobrem prevalência por avaliador, reprodutibilidade por categoria e categoria com cluster único.
+- Limitações: intervalos por categoria não constituem teste de diferença entre categorias; poucos documentos independentes geram intervalos instáveis. Diferenças de prevalência entre avaliadores podem refletir composição de casos, alocação, experiência ou severidade, não necessariamente viés.
+- Implementação offline, sem LLM, API externa, serviço pago ou infraestrutura nova. PR #2 permanece Draft e sem merge.
