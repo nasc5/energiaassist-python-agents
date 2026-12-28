@@ -5,7 +5,6 @@ send messages, write to the outbox, or perform external side effects.
 """
 import re
 import time
-
 from collections.abc import Callable, Iterable
 from typing import Any
 
