@@ -366,3 +366,12 @@ O bootstrap por documento reduz a pseudorreplicação decorrente de claims corre
 - Testes sintéticos cobrem desenho balanceado, ausência de avaliação, unidade com apenas um rótulo, unanimidade, duplicidade, número insuficiente de revisores e reprodutibilidade do bootstrap.
 - Limitações: os coeficientes dependem do desenho, prevalência, conjunto de classes e seleção de revisores. Concordância não mede verdade, entailment semântico, qualidade de evidência, autoridade ou validade jurídica. O bootstrap por documento não corrige viés de seleção nem dependência entre documentos.
 - Implementação inteiramente offline, sem LLM, API externa, serviço pago ou infraestrutura nova.
+
+### Diagnósticos de prevalência, categoria e sensibilidade dos revisores
+
+A função `evaluate_multi_rater_agreement` também retorna:
+- distribuição absoluta das classes no conjunto completo e por categoria;
+- Fleiss' kappa e alfa nominal de Krippendorff por categoria, mantendo as restrições de elegibilidade de cada coeficiente;
+- análise leave-one-reviewer-out: recalcula os coeficientes após retirar cada revisor, para identificar dependência excessiva do resultado em um avaliador.
+
+A categoria é opcional (padrão `unspecified`), mas deve ser consistente entre todos os rótulos da mesma unidade. Os diagnósticos por categoria são descritivos; estratos pequenos podem gerar coeficientes indefinidos ou instáveis. A análise leave-one-out é uma sensibilidade, não uma estimativa de confiabilidade individual nem um teste para excluir revisores. Classes raras e prevalência devem ser apresentadas junto aos coeficientes, pois influenciam a interpretação da concordância corrigida pelo acaso.
