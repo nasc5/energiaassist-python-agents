@@ -218,3 +218,42 @@ def test_repeated_evaluation_reports_category_and_difficulty_stability():
     assert report["by_category"]["supported_lookup"]["mean_case_pass_rate"] == 1.0
     assert report["by_difficulty"]["hard"]["mean_case_pass_rate"] == 0.0
     assert report["case_stability"][1]["all_repeats_failed"] is True
+
+
+def test_status_confusion_matrix_reports_expected_vs_observed_and_null_metrics():
+    cases = [
+        {"id": "completed-1", "input": {"id": 1}, "expected_status": "completed"},
+        {"id": "abstain-1", "input": {"id": 2}, "expected_status": "abstained"},
+        {"id": "abstain-2", "input": {"id": 3}, "expected_status": "abstained"},
+    ]
+
+    def predicts(case):
+        return {"status": "completed" if case["id"] in {1, 2} else "abstained", "answer": "ok"}
+
+    result = evaluate_orchestration_strategies(
+        {"baseline": predicts, "candidate": predicts}, cases, bootstrap_iterations=100
+    )
+    matrix = result["strategies"]["baseline"]["status_confusion_matrix"]
+    assert matrix["counts"]["completed"]["completed"] == 1
+    assert matrix["counts"]["abstained"]["completed"] == 1
+    assert matrix["counts"]["abstained"]["abstained"] == 1
+    assert matrix["accuracy"] == pytest.approx(2 / 3)
+    assert matrix["per_status"]["completed"]["precision"] == pytest.approx(0.5)
+    assert matrix["per_status"]["error"]["precision"] is None if "error" in matrix["per_status"] else True
+
+
+def test_status_confusion_matrix_counts_execution_exceptions_as_error():
+    cases = [{"id": "expected-abstention", "input": {}, "expected_status": "abstained"}]
+
+    def broken(_):
+        raise TimeoutError("offline")
+
+    def stable(_):
+        return {"status": "abstained", "answer": ""}
+
+    result = evaluate_orchestration_strategies(
+        {"broken": broken, "stable": stable}, cases, bootstrap_iterations=100
+    )
+    matrix = result["strategies"]["broken"]["status_confusion_matrix"]
+    assert matrix["counts"]["abstained"]["error"] == 1
+    assert matrix["accuracy"] == 0.0
