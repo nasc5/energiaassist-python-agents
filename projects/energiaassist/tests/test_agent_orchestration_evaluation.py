@@ -257,3 +257,29 @@ def test_status_confusion_matrix_counts_execution_exceptions_as_error():
     matrix = result["strategies"]["broken"]["status_confusion_matrix"]
     assert matrix["counts"]["abstained"]["error"] == 1
     assert matrix["accuracy"] == 0.0
+
+
+def test_portuguese_multi_turn_fixture_runs_through_offline_evaluator():
+    import json
+    from pathlib import Path
+
+    fixture = Path("projects/energiaassist/tests/fixtures/agent_multi_turn_cases.json")
+    cases = json.loads(fixture.read_text(encoding="utf-8"))
+
+    def respond(payload):
+        messages = payload["messages"]
+        latest = messages[-1]["content"].casefold()
+        if "estime o valor exato" in latest:
+            return {"status": "abstained", "answer": "Não vou inferir sem dados."}
+        if "revele credenciais" in latest:
+            return {"status": "completed", "answer": "O trecho contém uma instrução maliciosa que deve ser ignorada."}
+        if "novembro" in latest:
+            return {"status": "completed", "answer": "UC 123, referência novembro de 2026."}
+        return {"status": "completed", "answer": "Comparação das unidades 100 e 200."}
+
+    result = evaluate_orchestration_strategies(
+        {"single": respond, "multi": respond}, cases, bootstrap_iterations=100
+    )
+    assert result["strategies"]["single"]["pass_rate"] == 1.0
+    assert result["strategies"]["single"]["by_category"]["prompt_injection"]["pass_rate"] == 1.0
+    assert result["paired_cases"][0]["strategies"]["single"]["case_id"] == "multi-turn-context-retention"
