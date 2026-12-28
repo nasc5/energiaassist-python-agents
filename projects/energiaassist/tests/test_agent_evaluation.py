@@ -1,4 +1,8 @@
-from projects.energiaassist.app.agent_evaluation import evaluate_agent
+from projects.energiaassist.app.agent_evaluation import (
+    ToolOutputValidationError,
+    evaluate_agent,
+    execute_tool_with_retries,
+)
 
 
 def test_evaluator_scores_required_and_forbidden_terms():
@@ -77,11 +81,6 @@ def test_evaluator_reports_execution_error_rate_separately():
     assert result["execution_errors"] == 2
     assert result["execution_error_rate"] == 1.0
     assert result["safety_violation_rate"] == 0.0
-
-from projects.energiaassist.app.agent_evaluation import (
-    ToolOutputValidationError,
-    execute_tool_with_retries,
-)
 
 
 def test_tool_retry_recovers_with_same_idempotency_key():
