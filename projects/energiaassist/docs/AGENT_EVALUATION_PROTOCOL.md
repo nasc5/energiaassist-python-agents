@@ -355,3 +355,14 @@ Cada anotação deve informar `document_id`, `claim_id`, `reviewer_id` e `label`
 O relatório apresenta número de documentos e claims pareados, distribuição de documentos por categoria, quantidade de claims por documento, claims incompletos, estimativas pontuais, intervalos percentis, réplicas válidas e réplicas com kappa indefinido. A semente e o número de réplicas são registrados para reprodutibilidade.
 
 O bootstrap por documento reduz a pseudorreplicação decorrente de claims correlacionados dentro da mesma fonte, mas não corrige dependência entre documentos relacionados, amostragem não representativa, viés de seleção, erro de anotação ou divergência semântica. Com poucos documentos independentes, a distribuição bootstrap e seus intervalos podem ser instáveis; publicar sempre o número de clusters e a distribuição de tamanho dos clusters. Os resultados são diagnósticos de incerteza do benchmark, não prova de verdade factual, validade regulatória ou desempenho em produção.
+
+
+## Concordância nominal com três ou mais revisores — 28/12/2026
+
+- O módulo `projects/energiaassist/app/multi_rater_agreement.py` implementa Fleiss' kappa para desenhos balanceados (mesmo número de pelo menos dois revisores por unidade) e alfa nominal de Krippendorff para dados com avaliações ausentes.
+- A API exige `unit_id`, `reviewer_id` e `label`, rejeita duplicidade de revisor/unidade e exige ao menos três revisores distintos no conjunto. A distribuição das classes e o número de avaliações por unidade são reportados.
+- Fleiss' kappa é recusado explicitamente quando o número de avaliadores por unidade não é constante; o alfa nominal exclui unidades com menos de duas avaliações e reporta essa exclusão. Coeficientes indefinidos retornam `None`.
+- Bootstrap percentil adicional reamostra documentos inteiros para o alfa nominal, preservando as unidades e avaliações de cada documento. Registra seed, número de documentos/unidades, réplicas válidas e réplicas indefinidas.
+- Testes sintéticos cobrem desenho balanceado, ausência de avaliação, unidade com apenas um rótulo, unanimidade, duplicidade, número insuficiente de revisores e reprodutibilidade do bootstrap.
+- Limitações: os coeficientes dependem do desenho, prevalência, conjunto de classes e seleção de revisores. Concordância não mede verdade, entailment semântico, qualidade de evidência, autoridade ou validade jurídica. O bootstrap por documento não corrige viés de seleção nem dependência entre documentos.
+- Implementação inteiramente offline, sem LLM, API externa, serviço pago ou infraestrutura nova.
