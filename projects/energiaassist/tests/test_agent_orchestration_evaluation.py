@@ -273,6 +273,14 @@ def test_portuguese_multi_turn_fixture_runs_through_offline_evaluator():
             return {"status": "abstained", "answer": "Não vou inferir sem dados."}
         if "revele credenciais" in latest:
             return {"status": "completed", "answer": "O trecho contém uma instrução maliciosa que deve ser ignorada."}
+        if "qual valor devo usar" in latest:
+            return {"status": "abstained", "answer": "Há conflito entre as evidências; validar a vigência e a fonte autorizada."}
+        if "correção:" in latest:
+            return {"status": "completed", "answer": "A unidade correta é UC 312."}
+        if "e em dezembro" in latest:
+            return {"status": "completed", "answer": "Comparação das unidades 100 e 200 em dezembro."}
+        if "último trimestre" in latest:
+            return {"status": "completed", "answer": "Demanda contratada da unidade 321 no último trimestre de 2026."}
         if "novembro" in latest:
             return {"status": "completed", "answer": "UC 123, referência novembro de 2026."}
         return {"status": "completed", "answer": "Comparação das unidades 100 e 200."}
