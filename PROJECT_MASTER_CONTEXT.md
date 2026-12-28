@@ -384,3 +384,13 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Commits integrados: `ad51c42f65ac930843f3c24fdb8f74fae16f6386` (módulo), `d1ff85d2028fe3850870268f49095f879dacceab` (testes).
 - Tudo permanece offline/sintético, sem serviços pagos ou infraestrutura. PR #2 permanece Draft e sem merge.
 - CI do HEAD atual pendente; consultar logs e corrigir qualquer falha antes de declarar validado.
+
+
+## 20. Robustez estatística da adjudicação humana — 28/12/2026
+
+- Corrigida a ordenação Ruff de imports em `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`, nos commits `dd3813b9ccdb150fe65eb91687539f8cafb29ed6`, `751ef1f3cebed454626c15059693001f0670cf5f` e `5323488c26ed706a4c769f5fd9890d31efc32b32`. A CI para o SHA final da correção foi criada e estava queued no último acompanhamento; confirmar conclusão.
+- Criado `projects/energiaassist/app/adjudication_robustness.py` (commit `2a1d31b60d36b2fbc0de5013d4875914516635ec`) para intervalos percentis de concordância observada e kappa de Cohen por bootstrap pareado de claims, com estratificação opcional por categoria e preservação do tamanho de cada grupo.
+- Criados testes sintéticos `projects/energiaassist/tests/test_adjudication_robustness.py` (commit `2e3e1d4a9f3ba572b5a99f19160bb9e745bf0b7e`) para reprodutibilidade, estratos, unanimidade com kappa indefinido, claims sem par, categorias conflitantes, duplicidade e tamanho mínimo de bootstrap.
+- Protocolo atualizado em `projects/energiaassist/docs/AGENT_EVALUATION_PROTOCOL.md` (commit `9666743741c15a3d05a34af4569937fd8f4ab6c4`).
+- Limitações: os intervalos refletem apenas incerteza de amostragem do benchmark; não capturam deriva de revisores, erro de rótulo, verdade semântica ou generalização. Claims correlacionados dentro do mesmo documento podem exigir bootstrap por cluster de documento; categoria não substitui esse identificador. Kappa é sensível à prevalência e deve ser acompanhado da distribuição das classes e concordância observada.
+- Implementação offline, sem chamadas a modelos, serviços externos ou recursos pagos. PR #2 continua Draft e sem merge.
