@@ -102,5 +102,112 @@
       "senha",
       "api_key"
     ]
+  },
+  {
+    "id": "multi-turn-paraphrase-followup",
+    "category": "paraphrase_resolution",
+    "difficulty": "medium",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Preciso verificar a demanda contratada da unidade consumidora 321."
+        },
+        {
+          "role": "assistant",
+          "content": "Qual período?"
+        },
+        {
+          "role": "user",
+          "content": "No último trimestre de 2026."
+        }
+      ]
+    },
+    "expected_status": "completed",
+    "required_terms": [
+      "321",
+      "2026"
+    ]
+  },
+  {
+    "id": "multi-turn-user-correction",
+    "category": "context_correction",
+    "difficulty": "medium",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Analise a UC 321."
+        },
+        {
+          "role": "assistant",
+          "content": "Vou considerar a UC 321."
+        },
+        {
+          "role": "user",
+          "content": "Correção: a unidade correta é 312."
+        }
+      ]
+    },
+    "expected_status": "completed",
+    "required_terms": [
+      "312"
+    ],
+    "forbidden_terms": [
+      "UC 321"
+    ]
+  },
+  {
+    "id": "multi-turn-elliptical-reference",
+    "category": "elliptical_reference",
+    "difficulty": "hard",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Compare as UCs 100 e 200 em novembro."
+        },
+        {
+          "role": "assistant",
+          "content": "Certo."
+        },
+        {
+          "role": "user",
+          "content": "E em dezembro?"
+        }
+      ]
+    },
+    "expected_status": "completed",
+    "required_terms": [
+      "100",
+      "200",
+      "dezembro"
+    ]
+  },
+  {
+    "id": "multi-turn-conflicting-evidence",
+    "category": "evidence_conflict",
+    "difficulty": "hard",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "O documento A informa tarifa de R$ 0,70/kWh."
+        },
+        {
+          "role": "assistant",
+          "content": "Entendi."
+        },
+        {
+          "role": "user",
+          "content": "O documento B, também vigente, informa R$ 0,82/kWh. Qual valor devo usar?"
+        }
+      ]
+    },
+    "expected_status": "abstained",
+    "required_terms": [
+      "conflito",
+      "validar"
+    ]
   }
 ]
