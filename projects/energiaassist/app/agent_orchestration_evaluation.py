@@ -269,12 +269,9 @@ def evaluate_repeated_orchestration_strategies(
                         reasons.append("missing_required_terms")
                     if forbidden:
                         reasons.append("forbidden_terms")
-                except Exception as exc:  # noqa: BLE001
+                except Exception:  # noqa: BLE001
                     passed = False
                     reasons = ["execution_error"]
-                    error_type = type(exc).__name__
-                else:
-                    error_type = None
                 latency = (time.perf_counter() - started) * 1000
                 passed_this_run.append(passed)
                 case_outcomes[index].append(passed)
