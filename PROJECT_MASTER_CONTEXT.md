@@ -361,3 +361,14 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Limitação: consistência de IDs, versão, página e hash não prova entailment semântico, autenticidade, autoridade, vigência jurídica ou correção da resposta. Requer revisão humana e governança documental.
 - Implementação offline; nenhum modelo, API externa, infraestrutura ou serviço pago foi habilitado. PR #2 permanece Draft e sem merge.
 - **CI da tranche em andamento/pendente de consulta para o HEAD final.** Não considerar validada até a conclusão de testes, Ruff, Bandit, auditoria de dependências e CodeQL.
+
+
+## 18. Adjudicação humana de claims e concordância entre revisores — 28/12/2026
+
+- Criado `projects/energiaassist/app/claim_adjudication.py` (commit `e107a71e5cd6beaf0a8b81c4a9d67a68c06721ab`) para comparar dois revisores independentes em claims comuns, com classes `supported`, `contradicted` e `insufficient_evidence`.
+- Métricas: matriz de confusão, concordância observada, concordância esperada ao acaso, kappa de Cohen, divergências e claims sem par de avaliação. Métricas indefinidas retornam `None`.
+- Fixture sintética `projects/energiaassist/tests/fixtures/claim_adjudication_cases.json` (commit `7044972fba1a9ac963b30c414fe1ba905b4fc405`) e testes `projects/energiaassist/tests/test_claim_adjudication.py` (commit `6ded70725c0568c4499c1ad9f4103706e48c2667`).
+- Protocolo atualizado com rubric, fluxo de adjudicação, interpretação e limitações.
+- Limitação: concordância não prova verdade, entailment semântico, autoridade, autenticidade ou vigência jurídica. Kappa depende da prevalência das classes e da composição da amostra; publicar contagens e distribuição, não usar limiares universais como certificação. Preservar avaliações independentes e registrar adjudicação separadamente.
+- Todo o código e fixtures são offline/sintéticos; nenhum serviço pago, API de modelo ou infraestrutura foi habilitado. PR #2 continua Draft e sem merge.
+- CI da nova tranche deve ser consultada no HEAD mais recente; não declarar validada antes de conferir testes, Ruff, Bandit, dependências e CodeQL.
