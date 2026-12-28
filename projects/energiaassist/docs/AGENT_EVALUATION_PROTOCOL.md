@@ -122,3 +122,19 @@ causal effect or a guarantee of production performance. For stochastic
 strategies, repeat each case across independent runs and use a hierarchical
 or cluster-aware design rather than treating repeated outputs as independent
 cases.
+
+### Repeated-run stability
+
+Use `evaluate_repeated_orchestration_strategies` to execute each strategy
+multiple times on each identical case. It reports the pass-rate distribution
+across runs (mean, sample standard deviation, minimum and maximum), per-case
+pass frequency, and paired strategy differences after averaging repeats
+within each case. This separates repeat-to-repeat instability from variation
+between benchmark cases.
+
+The repeated-run standard deviation is descriptive, not a confidence interval.
+The paired comparison retains cases as the comparison unit and does not count
+repeated outputs as independent observations. For stochastic model-backed
+agents, record model/version, decoding settings, prompt and tool versions,
+and any available random seeds. Use a sufficiently large, representative
+case set and human adjudication; lexical checks remain screening metrics.
