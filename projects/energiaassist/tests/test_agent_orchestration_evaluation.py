@@ -89,11 +89,12 @@ def test_comparison_rejects_duplicate_case_ids_and_invalid_bootstrap_count():
         evaluate_orchestration_strategies(strategies, [{"input": {}}], bootstrap_iterations=10)
 
 def test_repeated_evaluation_reports_run_variability_and_case_stability():
-    calls = {"count": 0}
+    calls = {"unstable": 0}
 
     def variable(case):
-        calls["count"] += 1
-        if case["id"] == "unstable" and calls["count"] % 2 == 0:
+        if case["id"] == "unstable":
+            calls["unstable"] += 1
+        if case["id"] == "unstable" and calls["unstable"] % 2 == 0:
             return {"status": "completed", "answer": "not-supported"}
         return {"status": "completed", "answer": "supported"}
 
