@@ -229,3 +229,26 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
   - EnergiaAssist `0ad55dbf3df188871a0626327bf9ea22b82d4cbb`
 - O workflow cria PR de correção apenas para alterações aplicadas pelo Ruff e somente se Ruff e pytest passarem. Outras inconsistências exigem diagnóstico manual e não são corrigidas automaticamente.
 - Os workflows ainda estão em branches de PR; schedule diário depende de merge explícito para `main`.
+
+
+## 12. Validação após correção de Ruff — 28/12/2026
+
+### EnergiaAssist
+- Correções finais no branch de trabalho: ce3daa1 (imports do orquestrador), 03e6d60 (imports do avaliador), 91b8c60 (fixture lexical) e bb86c46d5c0ed55ee8fd06852ca475f2b81758a4 (remoção da linha em branco extra que causava Ruff I001).
+- Para o commit bb86c46d5c0ed55ee8fd06852ca475f2b81758a4, foram consultados os jobs reais:
+  - CodeQL: sucesso.
+  - Quality and security: sucesso em Python 3.11 e 3.12; Ruff, Bandit e pytest passaram; auditoria pip-audit passou.
+  - Testes: sucesso em SQLite e PostgreSQL.
+  - Auditoria diária: sucesso; etapa de autocorreção foi ignorada porque não havia falha de lint a corrigir.
+- Runs finais associados ao SHA: quality-and-security 52273225969 e tests 52273226095, ambos concluídos com sucesso. Os runs de CodeQL e auditoria do push também foram consultados e concluíram sem falha.
+- A auditoria anterior havia criado a branch maintenance/ruff-safe-fixes-52272680469, mas a abertura de PR foi bloqueada pela configuração/permissão do GitHub Actions (createPullRequest). Nenhuma configuração de repositório foi alterada para contornar isso. A criação automática de PR depende dessa permissão e não deve ser habilitada sem autorização.
+
+### Estado de PRs e automação
+- Os PRs #2 continuam em Draft e sem merge no último estado consultado; confirmar novamente antes de qualquer ação futura.
+- Os workflows daily-maintenance.yml permanecem nas branches dos PRs. O cron diário não está ativo enquanto não forem integrados à branch padrão main. Nenhum merge foi realizado.
+- A auditoria automática não equivale a um agente autônomo de implementação: limita-se a Ruff safe fixes, validação e tentativa de PR. Revisão humana continua necessária.
+
+### Próxima etapa
+1. Revalidar o status dos checks dos quatro PRs no HEAD atual, especialmente SolarScope, GridFlow e RegulaDocs.
+2. Conferir e resolver eventual bloqueio de permissões de criação de PR de manutenção somente após autorização explícita; manter custo zero.
+3. Prosseguir com avaliação de agentes por categoria/dificuldade, análise de erros e estabilidade, sem chamadas a modelos pagos.
