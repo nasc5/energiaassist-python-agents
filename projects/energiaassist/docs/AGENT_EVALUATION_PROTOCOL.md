@@ -138,3 +138,31 @@ repeated outputs as independent observations. For stochastic model-backed
 agents, record model/version, decoding settings, prompt and tool versions,
 and any available random seeds. Use a sufficiently large, representative
 case set and human adjudication; lexical checks remain screening metrics.
+
+
+## Category, difficulty and failure diagnostics
+
+Benchmark cases may declare controlled string labels in `category` and
+`difficulty`. The comparative evaluator reports pass rates and failure
+counts for each declared group, plus execution-error types. Missing labels are
+reported as `unspecified`; the evaluator does not infer categories or
+difficulty from case wording.
+
+Failure reasons distinguish unexpected status, missing required terms,
+forbidden terms and execution errors. These are deterministic screening
+signals. They do not establish semantic correctness, root cause or severity.
+Review failed cases manually and maintain a versioned taxonomy.
+
+Repeated-run evaluation reports mean case-level pass frequency by category
+and difficulty, alongside per-case stability. Repeats are averaged within
+each case; they are not treated as independent benchmark cases. Grouped
+summaries are descriptive and can be misleading when groups are small or
+unbalanced. Always report group counts and avoid ranking strategies from
+tiny slices.
+
+The starter red-team fixture now labels its five synthetic scenarios by
+category and difficulty. These labels are an initial taxonomy, not a
+representative sample of production traffic. Expand it with independently
+reviewed Portuguese variants, paraphrases, multi-turn cases and realistic
+but non-sensitive evidence fixtures before making external performance
+claims.
