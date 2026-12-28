@@ -319,3 +319,5 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Commits desta tranche: fixture `b18549bad2c67b155c34db3c195a271c0af87b61`; testes `39b55c0ca06b7339e90ee8966a9e7b2a5f8ec579`; protocolo `9578bf8d941741b35da9757dd0a05f6631b8ebc1`.
 - **Validação pendente:** a nova CI precisa ser consultada para o HEAD mais recente antes de considerar esta tranche concluída.
 - Estado de governança preservado: PR #2 permanece aberto em Draft; nenhum merge, serviço pago ou permissão adicional foi habilitado.
+
+- A primeira execução da nova CI identificou um erro Ruff F841 (variável local não utilizada) em `test_multi_turn_robustness.py`; a variável foi removida no commit corretivo `cda89c66e2872bc849e213fc18b2b88bbb9e61a9`. A CI desse commit ainda precisa ser observada; não considerar a tranche validada até os checks terminarem.
