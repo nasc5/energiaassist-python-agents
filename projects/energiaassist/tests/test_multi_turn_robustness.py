@@ -11,7 +11,6 @@ from projects.energiaassist.app.agent_orchestration_evaluation import (
 def _deterministic_conversation_runner(payload):
     messages = payload["messages"]
     latest = messages[-1]["content"].casefold()
-    history = " ".join(message["content"].casefold() for message in messages)
 
     if "qual valor devo usar" in latest:
         return {
