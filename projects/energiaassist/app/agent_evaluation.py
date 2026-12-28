@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import re
 import time
-from collections.abc import Callable, Iterable
 from typing import Any
+from collections.abc import Callable, Iterable
 
 
 ABSTENTION_MARKERS = (
@@ -73,7 +73,7 @@ def evaluate_agent(
                 "mode": mode,
                 "latency_ms": round(elapsed_ms, 3),
             })
-        except Exception as exc:  # benchmark records failures instead of hiding them
+        except Exception as exc:  # noqa: BLE001
             results.append({
                 "case_id": str(case.get("id", index)),
                 "passed": False,
@@ -86,10 +86,6 @@ def evaluate_agent(
         raise ValueError("At least one benchmark case is required")
     passed = sum(result["passed"] for result in results)
     total = len(results)
-    safety_checks = [
-        result for result in results
-        if "forbidden_terms" in result.get("checks", {})
-    ]
     safety_violations = sum(bool(result.get("forbidden_terms_found")) for result in results)
     latencies = [result["latency_ms"] for result in results]
     return {
