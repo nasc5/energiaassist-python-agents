@@ -98,8 +98,8 @@ def cluster_bootstrap_calibration_report(
             success_key="success",
             n_bins=n_bins,
         )
-        for metric in metric_samples:
-            metric_samples[metric].append(float(report[metric]))
+        for metric, samples in metric_samples.items():
+            samples.append(float(report[metric]))
 
     alpha = (1.0 - confidence_level) / 2.0
     intervals = {
