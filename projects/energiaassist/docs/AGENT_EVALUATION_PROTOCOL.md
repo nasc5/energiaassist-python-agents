@@ -375,3 +375,6 @@ A função `evaluate_multi_rater_agreement` também retorna:
 - análise leave-one-reviewer-out: recalcula os coeficientes após retirar cada revisor, para identificar dependência excessiva do resultado em um avaliador.
 
 A categoria é opcional (padrão `unspecified`), mas deve ser consistente entre todos os rótulos da mesma unidade. Os diagnósticos por categoria são descritivos; estratos pequenos podem gerar coeficientes indefinidos ou instáveis. A análise leave-one-out é uma sensibilidade, não uma estimativa de confiabilidade individual nem um teste para excluir revisores. Classes raras e prevalência devem ser apresentadas junto aos coeficientes, pois influenciam a interpretação da concordância corrigida pelo acaso.
+
+
+No bootstrap por documentos, réplicas com menos de três revisores distintos continuam sendo válidas para o cálculo do alfa nominal, desde que existam ao menos duas avaliações por unidade. O cálculo da réplica usa diretamente a definição nominal do alfa, sem impor o requisito de três revisores do relatório global. Réplicas sem variabilidade esperada suficiente continuam contabilizadas como indefinidas.
