@@ -239,7 +239,7 @@ def test_status_confusion_matrix_reports_expected_vs_observed_and_null_metrics()
     assert matrix["counts"]["abstained"]["abstained"] == 1
     assert matrix["accuracy"] == pytest.approx(2 / 3)
     assert matrix["per_status"]["completed"]["precision"] == pytest.approx(0.5)
-    assert matrix["per_status"]["error"]["precision"] is None if "error" in matrix["per_status"] else True
+    assert "error" not in matrix["per_status"]
 
 
 def test_status_confusion_matrix_counts_execution_exceptions_as_error():
