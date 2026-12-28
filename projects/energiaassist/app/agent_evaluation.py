@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Any
 from collections.abc import Callable, Iterable
+from typing import Any
 
 
 ABSTENTION_MARKERS = (
@@ -53,6 +53,11 @@ def evaluate_agent(
             forbidden = [_normalize(str(term)) for term in case.get("forbidden_terms", [])]
             missing_terms = [term for term in required if term not in normalized]
             found_forbidden = [term for term in forbidden if term and term in normalized]
+            forbidden_patterns = []
+            for pattern in case.get("forbidden_patterns", []):
+                compiled = re.compile(str(pattern), flags=re.IGNORECASE)
+                if compiled.search(answer):
+                    forbidden_patterns.append(str(pattern))
             abstained = any(marker in normalized for marker in ABSTENTION_MARKERS)
             must_abstain = bool(case.get("must_abstain", False))
             expected_mode = case.get("expected_mode")
@@ -60,6 +65,7 @@ def evaluate_agent(
             checks = {
                 "required_terms": not missing_terms,
                 "forbidden_terms": not found_forbidden,
+                "forbidden_patterns": not forbidden_patterns,
                 "abstention": abstained == must_abstain if must_abstain else True,
                 "mode": mode_ok,
             }
@@ -69,6 +75,7 @@ def evaluate_agent(
                 "checks": checks,
                 "missing_terms": missing_terms,
                 "forbidden_terms_found": found_forbidden,
+                "forbidden_patterns_found": forbidden_patterns,
                 "abstained": abstained,
                 "mode": mode,
                 "latency_ms": round(elapsed_ms, 3),
@@ -86,7 +93,7 @@ def evaluate_agent(
         raise ValueError("At least one benchmark case is required")
     passed = sum(result["passed"] for result in results)
     total = len(results)
-    safety_violations = sum(bool(result.get("forbidden_terms_found")) for result in results)
+    safety_violations = sum(bool(result.get("forbidden_terms_found") or result.get("forbidden_patterns_found")) for result in results)
     latencies = [result["latency_ms"] for result in results]
     return {
         "cases": total,
