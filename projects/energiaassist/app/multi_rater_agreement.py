@@ -397,12 +397,12 @@ def bootstrap_multi_rater_alpha_by_category(
         ordered = sorted(estimates)
         if ordered:
             tail = (1 - confidence_level) / 2
-            def quantile(probability: float) -> float:
-                position = (len(ordered) - 1) * probability
+            def quantile(probability: float, values: list[float] = ordered) -> float:
+                position = (len(values) - 1) * probability
                 lower = int(position)
-                upper = min(lower + 1, len(ordered) - 1)
+                upper = min(lower + 1, len(values) - 1)
                 fraction = position - lower
-                return ordered[lower] * (1 - fraction) + ordered[upper] * fraction
+                return values[lower] * (1 - fraction) + values[upper] * fraction
             interval = {"lower": quantile(tail), "upper": quantile(1 - tail)}
         else:
             interval = {"lower": None, "upper": None}
