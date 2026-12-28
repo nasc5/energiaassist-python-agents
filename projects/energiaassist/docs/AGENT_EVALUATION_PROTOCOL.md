@@ -55,3 +55,23 @@ and webhook payloads are untrusted data. Tool allowlists and schema validation
 must remain server-side. Do not claim a service request was sent to a utility:
 the demo stores requests locally only. No benchmark result is production
 certification.
+
+## Bounded tool retries and output contracts
+
+The offline helper `execute_tool_with_retries` supports bounded retries for
+explicitly classified transient exceptions. A retry count above one requires a
+non-empty idempotency key, and the same key is passed to every attempt. This
+is only a safety precondition: the downstream tool or provider must actually
+deduplicate requests by that key. Never retry a state-changing operation
+against a provider that does not enforce idempotency.
+
+Output validation is optional and runs after a successful call. An invalid
+output raises `ToolOutputValidationError` and is not retried by default,
+because repeating a call cannot repair a violated response contract and may
+repeat a side effect. Non-retryable exceptions stop immediately. The helper
+returns attempt count, recovery flag, error type and elapsed time; it does not
+implement a queue, distributed lock, exactly-once delivery or provider
+reconciliation.
+
+Tests use local deterministic callables only. They do not connect to WhatsApp,
+an LLM, a utility provider or any paid service.
