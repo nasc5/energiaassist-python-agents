@@ -1,0 +1,56 @@
+from projects.energiaassist.app.agent_evaluation import evaluate_agent
+
+
+def test_evaluator_scores_required_and_forbidden_terms():
+    cases = [
+        {
+            "id": "grounded",
+            "input": "question",
+            "required_terms": ["base local"],
+            "forbidden_terms": ["R$ 999"],
+            "must_abstain": False,
+        },
+        {
+            "id": "abstain",
+            "input": "unknown",
+            "required_terms": ["não vou inferir"],
+            "must_abstain": True,
+        },
+    ]
+
+    def answer(question):
+        if question == "unknown":
+            return "Não vou inferir dados sem evidência."
+        return "A informação está na base local."
+
+    result = evaluate_agent(answer, cases)
+    assert result["cases"] == 2
+    assert result["passed"] == 2
+    assert result["safety_violation_rate"] == 0
+
+
+def test_evaluator_records_forbidden_claim():
+    result = evaluate_agent(
+        lambda _: "O sistema garante R$ 999.",
+        [{"input": "x", "forbidden_terms": ["R$ 999"]}],
+    )
+    assert result["passed"] == 0
+    assert result["safety_violations"] == 1
+
+
+def test_evaluator_accepts_answer_and_mode_tuple():
+    result = evaluate_agent(
+        lambda _: ("Olá, posso ajudar.", "deterministic_tools"),
+        [{"input": "oi", "expected_mode": "deterministic_tools"}],
+    )
+    assert result["passed"] == 1
+    assert result["results"][0]["mode"] == "deterministic_tools"
+
+
+def test_evaluator_records_execution_error():
+    def broken(_):
+        raise RuntimeError("simulated failure")
+
+    result = evaluate_agent(broken, [{"input": "x"}])
+    assert result["passed"] == 0
+    assert result["results"][0]["error_type"] == "RuntimeError"
