@@ -122,3 +122,79 @@ def evaluate_agent(
             "establish semantic correctness, privacy compliance or security."
         ),
     }
+
+class ToolOutputValidationError(ValueError):
+    """Raised when a tool returns a result that violates its output contract."""
+
+
+def execute_tool_with_retries(
+    tool_fn: Callable[[dict[str, Any], str | None], Any],
+    arguments: dict[str, Any],
+    *,
+    max_attempts: int = 1,
+    idempotency_key: str | None = None,
+    retryable_exceptions: tuple[type[Exception], ...] = (TimeoutError, ConnectionError),
+    result_validator: Callable[[Any], bool] | None = None,
+) -> dict[str, Any]:
+    """Execute a tool with bounded retries and explicit deduplication protection.
+
+    Retrying more than once requires an idempotency key. The caller must ensure
+    that the downstream tool/provider actually enforces that key; merely
+    supplying a string does not make an operation idempotent. The same key is
+    passed unchanged to every attempt. Invalid outputs are not retried.
+    """
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+        raise ValueError("max_attempts must be a positive integer")
+    if max_attempts > 1 and (not isinstance(idempotency_key, str) or not idempotency_key.strip()):
+        raise ValueError("Retries require a non-empty idempotency_key")
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dictionary")
+    if not isinstance(retryable_exceptions, tuple) or not retryable_exceptions:
+        raise TypeError("retryable_exceptions must be a non-empty tuple")
+    if any(
+        not isinstance(exception, type) or not issubclass(exception, Exception)
+        for exception in retryable_exceptions
+    ):
+        raise TypeError("retryable_exceptions must contain Exception classes")
+
+    started = time.perf_counter()
+    last_error: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            result = tool_fn(dict(arguments), idempotency_key)
+            if result_validator is not None and not result_validator(result):
+                raise ToolOutputValidationError("Tool result did not satisfy the output contract")
+            return {
+                "success": True,
+                "result": result,
+                "attempts": attempt,
+                "recovered": attempt > 1,
+                "error_type": None,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "idempotency_key_used": idempotency_key is not None,
+            }
+        except retryable_exceptions as exc:
+            last_error = exc
+            if attempt == max_attempts:
+                break
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "success": False,
+                "result": None,
+                "attempts": attempt,
+                "recovered": False,
+                "error_type": type(exc).__name__,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "idempotency_key_used": idempotency_key is not None,
+            }
+
+    return {
+        "success": False,
+        "result": None,
+        "attempts": max_attempts,
+        "recovered": False,
+        "error_type": type(last_error).__name__ if last_error else "UnknownError",
+        "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+        "idempotency_key_used": idempotency_key is not None,
+    }
+
