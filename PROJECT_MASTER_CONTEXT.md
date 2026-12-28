@@ -343,7 +343,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Testes unitários: `projects/energiaassist/tests/test_document_provenance.py` (commit `c5b2bafb9e72456e633463283c385c022df75e91f`).
 - Fixture sintética com quatro cenários: documento vigente, publicação ainda não efetiva, documento expirado/superseded e sobreposição de documentos com mesmo rank: `projects/energiaassist/tests/fixtures/document_provenance_cases.json` (commit `eae9aa70784c2e229bb5ed43dd21b4b6eb09a64f`).
 - Teste de regressão da fixture: `projects/energiaassist/tests/test_document_provenance_fixture.py` (commit `21b83a0b654e3ff6d4d2386ba3cd328be911584e`).
-- Protocolo atualizado para explicar campos, interpretação, limites e revisão humana (commit documental a registrar após gravação).
+- Protocolo atualizado para explicar campos, interpretação, limites e revisão humana (commit `ec2ea8c279d022efb34d2bf52f1cb44b7fe0ec79`).
 - Limitação: `authority_rank` é ordinal definido pelo benchmark, não hierarquia jurídica universal. Sobreposição não prova contradição; o helper não verifica autenticidade, conteúdo, cadeia de revogação/supersession, jurisdição, alterações ou validade jurídica.
 - Tudo permanece offline e sem serviços pagos. CI desta tranche ainda precisa ser consultada antes de declarar validação.
 - PR #2 continua aberto em Draft e sem merge.
