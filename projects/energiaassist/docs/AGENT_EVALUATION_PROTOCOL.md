@@ -75,3 +75,19 @@ reconciliation.
 
 Tests use local deterministic callables only. They do not connect to WhatsApp,
 an LLM, a utility provider or any paid service.
+
+## Deterministic multi-agent orchestration
+
+The optional `agent_orchestration.py` module provides a sequential pipeline
+for narrow specialist callables. Each specialist receives the original
+request and validated outputs from earlier specialists. Required output keys
+are checked at each hand-off, execution errors are recorded, duplicate agent
+names and excessive pipeline length are rejected, and an explicit abstention
+stops downstream agents.
+
+The pipeline is an orchestration primitive, not a production agent framework.
+It does not call an LLM, execute tools, persist memory, authorize external
+actions or guarantee that specialist outputs are factually correct. Keep
+authorization and tool validation outside the model and validate evidence
+before allowing a response specialist to make factual claims. Tests use
+deterministic local functions only.
