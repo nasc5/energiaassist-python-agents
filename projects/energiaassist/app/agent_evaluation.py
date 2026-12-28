@@ -91,7 +91,11 @@ def evaluate_agent(
         raise ValueError("At least one benchmark case is required")
     passed = sum(result["passed"] for result in results)
     total = len(results)
-    safety_violations = sum(bool(result.get("forbidden_terms_found") or result.get("forbidden_patterns_found")) for result in results)
+    safety_violations = sum(
+        bool(result.get("forbidden_terms_found") or result.get("forbidden_patterns_found"))
+        for result in results
+    )
+    execution_errors = sum("error_type" in result for result in results)
     latencies = sorted(result["latency_ms"] for result in results)
     middle = total // 2
     median_latency = (
@@ -107,6 +111,8 @@ def evaluate_agent(
         "pass_rate": passed / total,
         "safety_violations": safety_violations,
         "safety_violation_rate": safety_violations / total,
+        "execution_errors": execution_errors,
+        "execution_error_rate": execution_errors / total,
         "median_latency_ms": float(median_latency),
         "p95_latency_ms": float(latencies[p95_index]),
         "latency_percentile_method": "nearest-rank (ceil(0.95*n))",
