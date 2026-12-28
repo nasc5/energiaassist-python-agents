@@ -8,7 +8,6 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-
 _REQUIRED = ("document_id", "source", "authority_rank", "published_at", "effective_from")
 
 
