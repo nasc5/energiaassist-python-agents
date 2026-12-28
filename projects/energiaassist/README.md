@@ -29,3 +29,32 @@ Tracing distribuído FastAPI/HTTPX é opcional via `OTEL_EXPORTER_OTLP_ENDPOINT`
 Faça backup e execute `python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres` com `DATABASE_URL` e `SQLITE_SOURCE` configurados. A origem não é apagada; valide contagens antes de trocar o tráfego. Eventos antigos incompletos são preservados como `dead` para reconciliação manual, sem reexecução automática.
 
 LLM compatível com OpenAI requer `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. WhatsApp requer credenciais da Meta Cloud API. O modo padrão é determinístico e local. Solicitações de demonstração não são encaminhadas a concessionárias.
+
+
+## Laboratório de avaliação de agentes
+
+O módulo projects/energiaassist/app/agent_evaluation.py oferece um benchmark
+offline para avaliar respostas por casos versionados, termos obrigatórios,
+alegações proibidas, comportamento de abstenção, modo esperado e latência.
+Ele não chama LLMs, não grava eventos, não envia mensagens e não executa
+efeitos externos.
+
+Exemplo:
+
+```python
+from projects.energiaassist.app.agent_evaluation import evaluate_agent
+
+cases = [
+    {
+        "id": "unsupported-question",
+        "input": "Pergunta sem evidência",
+        "must_abstain": True,
+        "required_terms": ["não vou inferir"],
+    }
+]
+report = evaluate_agent(lambda question: "Não vou inferir sem evidência.", cases)
+```
+
+As verificações lexicais são triagem automatizada, não prova de correção
+semântica ou segurança. Consulte docs/AGENT_EVALUATION_PROTOCOL.md para
+desenho de benchmark, revisão humana, casos adversariais e limites operacionais.
