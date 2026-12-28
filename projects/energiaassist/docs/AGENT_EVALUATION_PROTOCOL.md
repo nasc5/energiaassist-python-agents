@@ -236,3 +236,27 @@ explicitly declared by benchmark authors and do not penalize legitimate
 context-dependent differences. Use human adjudication and representative,
 versioned evidence sets before making quality claims. Tests remain offline
 and do not invoke LLMs or paid services.
+
+
+## Temporal document provenance and conflict diagnostics
+
+The offline module `app/document_provenance.py` checks explicitly supplied
+metadata: document identifier, source label, benchmark-defined authority rank,
+publication date, effective start/end dates and superseded flag. It evaluates
+applicability against an explicit `as_of` date, separates excluded documents,
+and flags multiple simultaneously applicable documents with the same
+authority rank for human review. It never silently chooses one.
+
+The synthetic fixture `tests/fixtures/document_provenance_cases.json` covers
+currently applicable, not-yet-effective, expired, superseded and overlapping
+same-rank documents. These fixtures are invented test metadata, not real
+regulatory instruments or tariff evidence.
+
+The authority rank is an ordinal chosen by benchmark authors; it is not a
+universal legal hierarchy. Same-rank overlap is only a review signal, not proof
+that texts conflict. Different ranks are not automatically resolved by this
+helper. It does not inspect document contents, verify source authenticity,
+follow supersession chains, interpret jurisdiction, amendments, transitional
+rules or determine legal validity. Production use requires authoritative
+source registries, content-level comparison and qualified human review.
+All tests are local and no network, model API or paid service is used.
