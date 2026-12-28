@@ -254,7 +254,7 @@ def bootstrap_multi_rater_document_clusters(
                     "document_id": f"{selected_document}::draw-{draw}",
                     "unit_id": f"{selected_document}::draw-{draw}::{row['unit_id']}",
                 })
-        sampled_units, sampled_labels, _ = _validated_units(renamed)
+        sampled_units, sampled_labels, _, _ = _validated_units(renamed)
         alpha = _krippendorff_alpha(sampled_units, sampled_labels)["estimate"]
         if alpha is None:
             undefined += 1
