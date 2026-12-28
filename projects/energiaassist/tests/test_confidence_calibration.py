@@ -1,6 +1,8 @@
 import pytest
 
-from projects.energiaassist.app.confidence_calibration import (\n    confidence_calibration_report,\n)
+from projects.energiaassist.app.confidence_calibration import (
+    confidence_calibration_report,
+)
 
 
 def test_perfectly_calibrated_balanced_examples_have_zero_brier_and_ece():
