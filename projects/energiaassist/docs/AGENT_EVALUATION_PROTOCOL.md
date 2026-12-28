@@ -378,3 +378,14 @@ A categoria é opcional (padrão `unspecified`), mas deve ser consistente entre 
 
 
 No bootstrap por documentos, réplicas com menos de três revisores distintos continuam sendo válidas para o cálculo do alfa nominal, desde que existam ao menos duas avaliações por unidade. O cálculo da réplica usa diretamente a definição nominal do alfa, sem impor o requisito de três revisores do relatório global. Réplicas sem variabilidade esperada suficiente continuam contabilizadas como indefinidas.
+
+
+### Bootstrap por categoria e perfil descritivo de avaliadores
+
+A função `bootstrap_multi_rater_alpha_by_category` calcula intervalos percentis do alfa nominal de Krippendorff separadamente por categoria, reamostrando documentos inteiros dentro de cada categoria. Todas as unidades e avaliações do documento sorteado permanecem juntas. A função exige `document_id`, valida que cada documento pertença a uma única categoria e registra estimativa pontual, quantidade de documentos/unidades, réplicas válidas e indefinidas, nível de confiança e seed.
+
+Categorias com apenas um documento não recebem intervalo: os limites retornam `None` e as réplicas são marcadas como indefinidas, pois não há variação entre clusters para estimar a distribuição bootstrap. Mesmo com mais documentos, poucos clusters podem produzir intervalos instáveis. Os intervalos de cada categoria não devem ser interpretados como teste formal de diferença entre categorias; para isso seria necessário um desenho inferencial comparativo apropriado.
+
+O relatório global também inclui `reviewer_prevalence`: número de rótulos por avaliador, proporções de cada classe e diferença em pontos percentuais entre a proporção individual e a proporção agregada. Trata-se de diagnóstico descritivo de composição/uso de rótulos, não de medida de viés causal ou qualidade individual. Diferenças podem refletir distribuição distinta de casos atribuídos, severidade, experiência, contexto ou seleção de avaliadores. Comparações justas exigem casos comuns ou desenho cruzado, adjudicação independente e controle da composição dos casos.
+
+As métricas continuam offline e não fazem chamadas a LLMs, APIs externas ou serviços pagos.
