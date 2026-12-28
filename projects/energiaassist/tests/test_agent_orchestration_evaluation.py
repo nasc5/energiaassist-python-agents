@@ -2,6 +2,7 @@ import pytest
 
 from projects.energiaassist.app.agent_orchestration_evaluation import (
     evaluate_orchestration_strategies,
+    evaluate_repeated_orchestration_strategies,
 )
 
 
@@ -86,3 +87,40 @@ def test_comparison_rejects_duplicate_case_ids_and_invalid_bootstrap_count():
         evaluate_orchestration_strategies(strategies, cases)
     with pytest.raises(ValueError, match="at least 100"):
         evaluate_orchestration_strategies(strategies, [{"input": {}}], bootstrap_iterations=10)
+
+def test_repeated_evaluation_reports_run_variability_and_case_stability():
+    calls = {"count": 0}
+
+    def variable(case):
+        calls["count"] += 1
+        if case["id"] == "unstable" and calls["count"] % 2 == 0:
+            return {"status": "completed", "answer": "not-supported"}
+        return {"status": "completed", "answer": "supported"}
+
+    def stable(_case):
+        return {"status": "completed", "answer": "supported"}
+
+    cases = [
+        {"id": "stable", "input": {"id": "stable"}, "required_terms": ["supported"]},
+        {"id": "unstable", "input": {"id": "unstable"}, "required_terms": ["supported"]},
+    ]
+    result = evaluate_repeated_orchestration_strategies(
+        {"variable": variable, "stable": stable}, cases, repeats=4
+    )
+    variable_report = result["strategies"]["variable"]
+    assert variable_report["repeats"] == 4
+    assert variable_report["pass_rate_sd_across_runs"] > 0
+    assert variable_report["case_stability"][1]["pass_rate_across_repeats"] == 0.5
+    assert result["strategies"]["stable"]["pass_rate_sd_across_runs"] == 0
+    assert result["repeat_design"]["confidence_intervals"] == "not calculated"
+
+
+def test_repeated_evaluation_validates_repeat_count_and_unique_ids():
+    strategies = {"a": lambda _: {}, "b": lambda _: {}}
+    with pytest.raises(ValueError, match="at least 2"):
+        evaluate_repeated_orchestration_strategies(strategies, [{"input": {}}], repeats=1)
+    with pytest.raises(ValueError, match="unique"):
+        evaluate_repeated_orchestration_strategies(
+            strategies,
+            [{"id": "same", "input": {}}, {"id": "same", "input": {}}],
+        )
