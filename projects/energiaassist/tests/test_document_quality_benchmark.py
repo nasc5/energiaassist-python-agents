@@ -1,5 +1,3 @@
-import pytest
-
 from projects.energiaassist.app.document_quality_benchmark import (
     evaluate_document_quality_bundle,
 )
