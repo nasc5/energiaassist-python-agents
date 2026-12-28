@@ -79,3 +79,26 @@ def test_document_cluster_bootstrap_is_reproducible():
     assert first == second
     assert first["document_count"] == 2
     assert first["krippendorff_alpha_nominal"]["valid_resamples"] == 150
+
+
+
+def test_category_diagnostics_and_leave_one_reviewer_out_are_reported():
+    rows = _balanced()
+    for row in rows:
+        row["category"] = "regulatory" if row["unit_id"] in {"c1", "c2"} else "technical"
+    report = evaluate_multi_rater_agreement(rows)
+    assert report["by_category"]["regulatory"]["unit_count"] == 2
+    assert report["by_category"]["technical"]["unit_count"] == 2
+    assert set(report["leave_one_reviewer_out"]) == {"r1", "r2", "r3"}
+    assert all(
+        item["remaining_reviewer_count"] == 2
+        for item in report["leave_one_reviewer_out"].values()
+    )
+
+
+def test_conflicting_categories_for_same_unit_are_rejected():
+    rows = _balanced()
+    rows[0]["category"] = "regulatory"
+    rows[1]["category"] = "technical"
+    with pytest.raises(ValueError, match="Conflicting categories"):
+        evaluate_multi_rater_agreement(rows)
