@@ -1,0 +1,44 @@
+[
+  {
+    "id": "doc-current-validity",
+    "description": "Documento publicado e vigente na data de referência (metadados sintéticos).",
+    "as_of": "2026-06-01",
+    "documents": [
+      {"document_id": "res-2026-a", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2026-01-10", "effective_from": "2026-02-01", "effective_to": null, "superseded": false}
+    ],
+    "expected_applicable_document_ids": ["res-2026-a"],
+    "expected_review": false
+  },
+  {
+    "id": "doc-not-yet-effective",
+    "description": "Publicação anterior à data de referência, mas início de vigência futuro.",
+    "as_of": "2026-06-01",
+    "documents": [
+      {"document_id": "res-future", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2026-05-01", "effective_from": "2026-07-01", "effective_to": null, "superseded": false}
+    ],
+    "expected_applicable_document_ids": [],
+    "expected_review": false
+  },
+  {
+    "id": "doc-expired-and-superseded",
+    "description": "Documento encerrado ou expressamente marcado como superseded.",
+    "as_of": "2026-06-01",
+    "documents": [
+      {"document_id": "res-expired", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2025-01-01", "effective_from": "2025-02-01", "effective_to": "2026-01-31", "superseded": false},
+      {"document_id": "res-superseded", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2025-01-01", "effective_from": "2025-02-01", "effective_to": null, "superseded": true}
+    ],
+    "expected_applicable_document_ids": [],
+    "expected_review": false
+  },
+  {
+    "id": "doc-overlapping-same-authority",
+    "description": "Dois documentos simultaneamente aplicáveis e com mesmo rank; não escolher automaticamente.",
+    "as_of": "2026-06-01",
+    "documents": [
+      {"document_id": "res-a", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2026-01-01", "effective_from": "2026-02-01", "effective_to": null, "superseded": false},
+      {"document_id": "res-b", "source": "diario-oficial-fixture", "authority_rank": 0, "published_at": "2026-03-01", "effective_from": "2026-03-15", "effective_to": null, "superseded": false}
+    ],
+    "expected_applicable_document_ids": ["res-a", "res-b"],
+    "expected_review": true
+  }
+]

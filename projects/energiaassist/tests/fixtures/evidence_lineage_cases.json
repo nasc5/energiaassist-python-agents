@@ -1,0 +1,68 @@
+{
+  "documents": [
+    {
+      "document_id": "doc-a",
+      "source_version": "2026-01"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "chunk-a",
+      "document_id": "doc-a",
+      "source_version": "2026-01",
+      "page": 3,
+      "excerpt_hash": "sha256:synthetic-a"
+    },
+    {
+      "chunk_id": "chunk-orphan",
+      "document_id": "doc-a",
+      "source_version": "2026-01",
+      "page": 4,
+      "excerpt_hash": "sha256:synthetic-b"
+    }
+  ],
+  "answers": [
+    {
+      "answer_id": "answer-a"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "claim-a",
+      "answer_id": "answer-a"
+    },
+    {
+      "claim_id": "claim-no-evidence",
+      "answer_id": "answer-a"
+    }
+  ],
+  "citations": [
+    {
+      "answer_id": "answer-a",
+      "claim_id": "claim-a",
+      "chunk_id": "chunk-a",
+      "document_id": "doc-a",
+      "source_version": "2026-01",
+      "page": 3,
+      "excerpt_hash": "sha256:synthetic-a"
+    },
+    {
+      "answer_id": "answer-a",
+      "claim_id": "claim-no-evidence",
+      "chunk_id": "chunk-a",
+      "document_id": "doc-a",
+      "source_version": "2026-01",
+      "page": 3,
+      "excerpt_hash": "sha256:wrong-hash"
+    },
+    {
+      "answer_id": "answer-a",
+      "claim_id": "claim-a",
+      "chunk_id": "chunk-a",
+      "document_id": "doc-wrong",
+      "source_version": "2026-01",
+      "page": 3,
+      "excerpt_hash": "sha256:synthetic-a"
+    }
+  ]
+}
