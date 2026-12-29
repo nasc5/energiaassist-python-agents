@@ -2,30 +2,51 @@
 
 A FastAPI demonstration of a tool-using assistant for energy-sector queries. It combines deterministic local tools with an optional OpenAI-compatible model endpoint, session history and webhook handling.
 
-## Features
-- Chat endpoint with evidence-oriented responses.
-- Local aggregate query tool and demonstration service-request tool.
-- Optional model tool-calling adapter.
-- Webhook event idempotency.
-- WhatsApp Cloud API webhook verification and optional outbound messaging.
-- SQLite persistence for local development.
+## Architecture
+- PostgreSQL is the shared store for sessions, requests and the durable webhook outbox.
+- A separate worker claims events using PostgreSQL `FOR UPDATE SKIP LOCKED`; multiple worker replicas can run concurrently.
+- SQLite remains available for local development and tests.
+- Prometheus metrics are exposed at `/metrics/`; readiness is exposed at `/ready`.
+- Optional OpenTelemetry tracing instruments FastAPI and outbound HTTPX calls when an OTLP/HTTP endpoint is configured.
 
-## Run locally
-Use Python 3.11+.
+## Run with Docker Compose
+```bash
+cp .env.example .env
+# Set APP_API_TOKEN, WEBHOOK_TOKEN, POSTGRES_PASSWORD and DATABASE_URL. Keep the credentials in DATABASE_URL identical to POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_DB.
+docker compose up --build
+```
+Scale workers on the same PostgreSQL database:
+```bash
+docker compose up --scale worker=3
+```
 
+## Local development
+Use Python 3.11+:
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pip install -e .
 uvicorn projects.energiaassist.app.main:app --reload --port 8020
 pytest -q
 ```
+Without `DATABASE_URL`, the application uses SQLite at `ENERGIAASSIST_DB`. Run the worker in a second terminal using the same database configuration:
+```bash
+python -m projects.energiaassist.app.worker
+```
 
-Configure integrations only through environment variables. See `.env.example` and `projects/energiaassist/README.md`.
+## Existing SQLite data migration
+Back up the SQLite file first. Start PostgreSQL, set `DATABASE_URL` and `SQLITE_SOURCE`, then run:
+```bash
+python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres
+```
+The utility copies messages, requests and outbox events idempotently and preserves the SQLite source. Verify row counts and application behavior before switching production traffic. It does not migrate the separate GridFlow data store.
 
-## Scope and limitations
-The default mode is deterministic and local. LLM and WhatsApp delivery require credentials and have not been represented as live integrations. Demo service requests are stored locally and are not sent to a real utility.
+## Delivery and scaling guarantees
+The outbox provides **at-least-once**, not exactly-once delivery. A provider send can repeat if the worker crashes after provider acceptance but before the database records completion. External tool side effects require their own idempotency keys before being retried safely.
+
+PostgreSQL coordinates concurrent workers across hosts. Add tenant isolation, rate limiting, retention controls, alerting and provider delivery reconciliation before public production exposure. Tracing is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`; metrics are available at `/metrics/`.
+
+Demo service requests are stored locally and are not sent to a real utility.
 
 **Author:** Teresa Nascimento · Python · FastAPI · APIs · Agentic Workflows

@@ -1,30 +1,120 @@
 from __future__ import annotations
-import hashlib, json, os, sqlite3, uuid
-from contextlib import asynccontextmanager, contextmanager
-import httpx
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import secrets
+import sqlite3
+import time
+import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Header, Query
-from fastapi.responses import PlainTextResponse
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+from prometheus_client import CollectorRegistry, Counter, Histogram, make_asgi_app
+from prometheus_client.core import GaugeMetricFamily
 from pydantic import BaseModel, Field
-ROOT=Path(__file__).resolve().parents[1]; DB=Path(os.getenv('ENERGIAASSIST_DB',str(ROOT/'agent.sqlite3')))
+
+from projects.energiaassist.app.database import (
+    close_pool,
+    connect,
+    initialize,
+    open_pool,
+)
+
+APP_ENV=os.getenv('APP_ENV','development').lower()
+ROOT=Path(__file__).resolve().parents[1]
+class OutboxMetricsCollector:
+    """Expose durable queue depth from the shared database, including worker replicas."""
+
+    def collect(self):
+        metric = GaugeMetricFamily(
+            'energiaassist_outbox_events',
+            'Outbox events grouped by durable processing status',
+            labels=['status'],
+        )
+        try:
+            with connect() as con:
+                rows = con.execute(
+                    "SELECT status, COUNT(*) AS total FROM outbox_events GROUP BY status"
+                ).fetchall()
+            counts = {row['status']: row['total'] for row in rows}
+            for status in ('pending', 'processing', 'delivered', 'dead'):
+                metric.add_metric([status], counts.get(status, 0))
+        except Exception:
+            logger.exception('outbox_metrics_collection_failed')
+        yield metric
+
+metrics_registry = CollectorRegistry()
+metrics_registry.register(OutboxMetricsCollector())
+
 @asynccontextmanager
 async def lifespan(app):
+    open_pool()
     init()
-    yield
-app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
-@contextmanager
-def db():
-    DB.parent.mkdir(parents=True,exist_ok=True); con=sqlite3.connect(DB); con.row_factory=sqlite3.Row
+    configure_tracing()
     try:
-        yield con; con.commit()
+        yield
+    finally:
+        close_pool()
+app=FastAPI(title='EnergiaAssist API',version='1.0.0',lifespan=lifespan)
+REQUESTS=Counter('energiaassist_http_requests_total','HTTP requests',['method','route','status'],registry=metrics_registry)
+LATENCY=Histogram('energiaassist_http_request_duration_seconds','HTTP request latency',['method','route'],registry=metrics_registry)
+app.mount('/metrics',make_asgi_app(registry=metrics_registry))
+logger=logging.getLogger('energiaassist')
+@app.middleware('http')
+async def observe_requests(request: Request, call_next):
+    request_id=request.headers.get('x-request-id') or secrets.token_hex(12)
+    started=time.perf_counter()
+    try:
+        response=await call_next(request)
     except Exception:
-        con.rollback(); raise
-    finally: con.close()
+        route=request.scope.get('route')
+        route_name=getattr(route,'path','unmatched')
+        REQUESTS.labels(request.method,route_name,'500').inc()
+        LATENCY.labels(request.method,route_name).observe(time.perf_counter()-started)
+        logger.exception('request_failed request_id=%s path=%s',request_id,request.url.path)
+        raise
+    route=request.scope.get('route')
+    route_name=getattr(route,'path',request.url.path)
+    REQUESTS.labels(request.method,route_name,str(response.status_code)).inc()
+    LATENCY.labels(request.method,route_name).observe(time.perf_counter()-started)
+    response.headers['X-Request-ID']=request_id
+    return response
+
+def configure_tracing():
+    endpoint=os.getenv('OTEL_EXPORTER_OTLP_ENDPOINT','').strip()
+    if not endpoint:
+        return
+    from opentelemetry import trace
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    provider=TracerProvider(resource=Resource.create({'service.name':'energiaassist-api'}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
+    FastAPIInstrumentor.instrument_app(app)
+    HTTPXClientInstrumentor().instrument()
+
+def db():
+    return connect()
+
 def init():
-    with db() as c:
-        c.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,session_id TEXT,role TEXT,content TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
-        c.execute('CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, response TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
-        c.execute("CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,session_id TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+    initialize()
+def require_app_token(x_api_token:str|None=Header(default=None)):
+    if APP_ENV != 'production': return
+    expected=os.getenv('APP_API_TOKEN','')
+    if not expected: raise HTTPException(503,'Autenticação da API não configurada')
+    if not x_api_token or not hmac.compare_digest(x_api_token,expected):
+        raise HTTPException(401,'Token de API inválido')
+
 class ChatIn(BaseModel):
     session_id:str=Field(min_length=1,max_length=80)
     message:str=Field(min_length=2,max_length=2000)
@@ -77,7 +167,16 @@ async def run_agent(message:str,session_id:str)->tuple[str,str]:
         return final,'llm_tool_calling'
 @app.get('/health')
 def health(): return {'status':'ok','service':'energiaassist'}
-@app.post('/agent/chat')
+@app.get('/ready')
+def ready():
+    try:
+        with db() as con:
+            con.execute('SELECT 1').fetchone()
+        return {'status':'ready','database':'reachable'}
+    except Exception:
+        logger.exception('readiness_check_failed')
+        raise HTTPException(503,'Banco de dados indisponível')
+@app.post('/agent/chat',dependencies=[Depends(require_app_token)])
 async def chat(body:ChatIn):
     answer,mode=await run_agent(body.message,body.session_id)
     with db() as c:
@@ -85,21 +184,21 @@ async def chat(body:ChatIn):
         c.execute('insert into messages(session_id,role,content) values(?,?,?)',(body.session_id,'assistant',answer))
     return {'session_id':body.session_id,'answer':answer,'mode':mode,'evidence_policy':'no_unverified_claims'}
 @app.post('/webhooks/messages')
-async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None)):
-    expected=os.getenv('WEBHOOK_TOKEN')
-    if expected and x_webhook_token!=expected: raise HTTPException(401,'Webhook token inválido')
-    with db() as c:
-        existing=c.execute('select response from events where event_id=?',(body.event_id,)).fetchone()
-        if existing:
-            cached=json.loads(existing['response']); cached['duplicate']=True; return cached
+async def webhook(body:WebhookIn,x_webhook_token:str|None=Header(default=None),channel:str='generic'):
+    expected=os.getenv('WEBHOOK_TOKEN','')
+    if not expected: raise HTTPException(503,'Autenticação do webhook não configurada')
+    if not x_webhook_token or not hmac.compare_digest(x_webhook_token,expected):
+        raise HTTPException(401,'Webhook token inválido')
     sid='wa-'+hashlib.sha256(body.sender.encode()).hexdigest()[:20]
-    answer,mode=await run_agent(body.text,sid); result={'event_id':body.event_id,'reply':answer,'session_id':sid,'mode':mode,'duplicate':False}
     with db() as c:
-        c.execute('insert or ignore into events(event_id,response) values(?,?)',(body.event_id,json.dumps(result,ensure_ascii=False)))
-        c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'user',body.text))
-        c.execute('insert into messages(session_id,role,content) values(?,?,?)',(sid,'assistant',answer))
-    return result
-@app.get('/sessions/{session_id}')
+        cursor=c.execute("""INSERT INTO outbox_events
+            (event_id,sender,session_id,message_text,channel)
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(event_id) DO NOTHING""",(body.event_id,body.sender,sid,body.text,channel))
+        row=c.execute("SELECT status FROM outbox_events WHERE event_id=?",(body.event_id,)).fetchone()
+    return JSONResponse(status_code=202,content={'event_id':body.event_id,'status':'queued' if cursor.rowcount else (row['status'] if row else 'accepted'),
+            'duplicate':cursor.rowcount==0,'session_id':sid})
+@app.get('/sessions/{session_id}',dependencies=[Depends(require_app_token)])
 def history(session_id:str):
     with db() as c: rows=c.execute('select role,content,created_at from messages where session_id=? order by id desc limit 50',(session_id,)).fetchall()
     return {'session_id':session_id,'messages':[dict(r) for r in reversed(rows)]}
@@ -109,16 +208,21 @@ def whatsapp_verify(mode:str|None=Query(default=None,alias='hub.mode'),token:str
     if mode=='subscribe' and expected and token==expected and challenge: return challenge
     raise HTTPException(403,'Falha na verificação do webhook WhatsApp')
 @app.post('/webhooks/whatsapp')
-async def whatsapp_webhook(payload:dict):
+async def whatsapp_webhook(request:Request,x_hub_signature_256:str|None=Header(default=None)):
+    raw=await request.body()
+    app_secret=os.getenv('WHATSAPP_APP_SECRET','')
+    if not app_secret: raise HTTPException(503,'Assinatura da Meta não configurada')
+    expected='sha256='+hmac.new(app_secret.encode('utf-8'),raw,hashlib.sha256).hexdigest()
+    if not x_hub_signature_256 or not hmac.compare_digest(x_hub_signature_256,expected):
+        raise HTTPException(401,'Assinatura do webhook inválida')
     try:
+        payload=json.loads(raw)
         value=payload['entry'][0]['changes'][0]['value']; message=value['messages'][0]
-        sender=message['from']; text=message['text']['body']; event_id=message['id']
-    except (KeyError,IndexError,TypeError): raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
-    body=WebhookIn(event_id=event_id,sender=sender,text=text)
-    result=await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'))
-    if not result.get('duplicate'): result['delivery']=await send_whatsapp_message(sender,result['reply'])
-    else: result['delivery']={'status':'skipped_duplicate'}
-    return result
+        sender=message['from']; message_text=message['text']['body']; event_id=message['id']
+    except (KeyError,IndexError,TypeError,json.JSONDecodeError):
+        raise HTTPException(400,'Payload WhatsApp Cloud API inválido ou sem mensagem de texto')
+    body=WebhookIn(event_id=event_id,sender=sender,text=message_text)
+    return await webhook(body,x_webhook_token=os.getenv('WEBHOOK_TOKEN'),channel='whatsapp')
 async def send_whatsapp_message(recipient:str,text:str)->dict:
     token=os.getenv('WHATSAPP_ACCESS_TOKEN'); phone_id=os.getenv('WHATSAPP_PHONE_NUMBER_ID')
     if not token or not phone_id: return {'status':'not_configured','detail':'Configure WHATSAPP_ACCESS_TOKEN e WHATSAPP_PHONE_NUMBER_ID para habilitar envio.'}
