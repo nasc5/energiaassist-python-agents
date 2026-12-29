@@ -1,5 +1,7 @@
 # EnergiaAssist — Python Agents & API Integrations
 
+[![Tests](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml) [![Quality and security](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml)
+
 A FastAPI demonstration of a tool-using assistant for energy-sector queries. It combines deterministic local tools with an optional OpenAI-compatible model endpoint, session history and webhook handling.
 
 ## Architecture
