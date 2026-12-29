@@ -441,98 +441,42 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Implementação offline, sem LLM, API externa, serviço pago ou infraestrutura nova. PR #2 permanece Draft e sem merge.
 
 
-## 23. Revisão de 29/12/2026 — consolidação do portfólio e CI atual
+## 23. Consolidação técnica e validação — 29/12/2026
 
-### Objetivo profissional
-O objetivo principal do trabalho é apresentar os quatro repositórios como um portfólio profissional para candidaturas a quatro vagas. O mapeamento final por vaga deve usar os anúncios/descrições originais; não inferir títulos, empregadores ou requisitos que não estejam documentados. Até esta revisão, o arquivo mestre não contém os quatro anúncios nem seus links. O perfil deve, portanto, comunicar competências verificáveis sem alegar aderência específica ainda não comprovada.
+### Estado dos quatro repositórios
+- GridFlow, SolarScope e RegulaDocs mantêm as integrações de PR #2 em `main`.
+- EnergiaAssist PR #2 foi encerrado sem merge. Não atribuir ao PR alterações que já estejam em `main` sem verificar a proveniência.
+- Os quatro projetos mantêm testes automatizados, verificações de qualidade/segurança e CodeQL.
+- O perfil público foi atualizado para apresentar formação, competências, projetos, evidências e limitações, sem referências a processos seletivos ou empregadores.
 
-### Estado atual dos PRs #2
-- GridFlow PR #2: encerrado e merged em 29/12/2026; merge commit `6fdd7faab72d1aa6f62791d7512f24fae17ea775`.
-- SolarScope PR #2: encerrado e merged em 29/12/2026; conferir o merge commit no endpoint do PR se for necessário citá-lo.
-- RegulaDocs PR #2: encerrado e merged em 29/12/2026; merge commit `f7bdc2fb5e8b8683f434279d1ec0e8f61700b456`.
-- EnergiaAssist PR #2: encerrado em 29/12/2026 sem merge. Não presumir que o PR foi integrado; os módulos avançados foram encontrados na branch `main`, mas a proveniência deve ser verificada por comparação de commits antes de atribuir mudanças ao PR.
+### Evidências e limites metodológicos
+- GridFlow automatiza a coleta semanal de dados públicos MMGD da ANEEL, registra proveniência e mantém histórico agregado municipal. O baseline de dezembro de 2026 é uma fotografia transversal; não equivale a geração efetiva nem permite inferência temporal longa.
+- SolarScope perfila o snapshot mais recente e não deve declarar previsão temporal validada enquanto não houver pelo menos 39 meses distintos para o desenho de treino/horizonte/teste configurado.
+- RegulaDocs implementa extração de PDF, recuperação lexical/BM25 e avaliação de evidências. Isso não comprova entailment semântico, validade jurídica ou autoridade documental automática.
+- EnergiaAssist contém API FastAPI, ferramentas locais determinísticas, orquestração e avaliação offline. Fixtures sintéticas não comprovam desempenho de LLMs nem segurança em produção.
+- Nenhum serviço pago, plano, infraestrutura ou API paga foi habilitado.
 
-### CI observada em HEADs recentes de main
-Execuções consultadas em 29/12/2026:
-- EnergiaAssist, SHA `6eef27cfd9fcd3b45ee40c61f56af72fd2185a07`: testes SQLite e PostgreSQL passaram; quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
-- GridFlow, SHA `1683679122a28b717cf769eef258dc28ede6211a`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
-- SolarScope, SHA `6433aece145c30e1bec5ce9f8a8bd3129a18dc79`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram. Houve falhas em commits intermediários, mas a execução do SHA indicado passou.
-- RegulaDocs, SHA `bc05f235a3c3f48ff5acbe1735c6046db5a73bf7`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
+### Encerramento de qualidade
+1. Manter documentação coerente com o comportamento efetivamente implementado.
+2. Reexecutar testes, lint, auditoria de dependências e CodeQL após alterações relevantes.
+3. Preservar a separação entre dados reais, dados sintéticos e resultados não validados.
+4. Não declarar implantação em produção sem evidência de execução e operação reais.
 
-Esses resultados comprovam os checks listados para os SHAs consultados, não certificam ausência de vulnerabilidades nem validam semanticamente os resultados científicos.
+## 24. Manutenção automatizada — estado verificado em 29/12/2026
 
-### Perfil público
-Em 29/12/2026, o README do repositório de perfil `nasc5/nasc5` foi reestruturado para apresentar a formação, competências, quatro projetos, evidências empíricas e limites metodológicos. Foi criado `PORTFOLIO_OVERVIEW.md` com um guia mais detalhado dos quatro projetos.
-- README commit: `c40eec3609d275c57d3468246104cb267222e641`.
-- PORTFOLIO_OVERVIEW commit: `94d1bc06d0866e4ceb65e75f487df3271df990dd`.
+O workflow `.github/workflows/daily-maintenance.yml` está presente nos quatro repositórios, com agendamento diário `17 6 * * *` UTC (03:17 no horário de Brasília) e opção `workflow_dispatch`. Ele executa Ruff e, quando encontra correções seguras, valida Ruff e pytest antes de abrir PR. Não realiza merge automático.
 
-### Evidência empírica e limitações que devem continuar visíveis
-- GridFlow possui execução automatizada semanal do pipeline real ANEEL e baseline de dezembro/2026. A execução bem-sucedida deve ser citada pelo run específico; o workflow não é diário.
-- SolarScope perfila o snapshot mais recente e não deve declarar previsão temporal validada enquanto não houver pelo menos 39 meses distintos no histórico.
-- RegulaDocs tem ferramentas de retrieval/evidence evaluation e protocolos; não alegar RAG semântico ou validação legal automática sem corpus, rótulos e execução correspondentes.
-- EnergiaAssist contém avaliação offline e módulos de evidência/adjudicação; fixtures sintéticas não comprovam desempenho de agentes em produção nem qualidade de LLMs.
+A presença e configuração do agendamento foram verificadas. Uma execução do evento `schedule` após a integração na branch padrão ainda precisa ser observada antes de afirmar que a recorrência foi empiricamente confirmada. Nenhum runner próprio ou serviço pago foi configurado.
 
-### Próximas tarefas de fechamento
-1. Obter/recuperar os quatro anúncios de vaga originais e construir uma matriz requisito → evidência → projeto → lacuna, sem inventar requisitos.
-2. Auditar a documentação e os comandos executáveis de cada repositório, assegurando que os READMEs não prometam integrações que não foram testadas.
-3. Conferir a proveniência das mudanças de EnergiaAssist em `main` após o fechamento sem merge do PR #2.
-4. Consolidar resultados empíricos, capturas/relatórios e links de Actions com SHAs exatos.
-5. Só então definir se existe necessidade de novas funcionalidades. Priorizar demonstrações executáveis e evidências verificáveis em vez de adicionar complexidade sem relação com as vagas.
+## 25. CI mais recente — 29/12/2026
 
-Nenhum serviço pago, plano, infraestrutura ou API paga foi habilitado. Nenhum merge adicional foi feito nesta revisão.
+A rodada disparada pelos commits de badges foi reconsultada. Os 12 workflows abaixo terminaram com `completed / success`:
 
+| Repositório | Testes | Qualidade e segurança | CodeQL |
+|---|---:|---:|---:|
+| EnergiaAssist | 52586611970 | 52586612000 | 52586611890 |
+| GridFlow | 52586619743 | 52586619727 | 52586619876 |
+| SolarScope | 52586628532 | 52586628402 | 52586628500 |
+| RegulaDocs | 52586637626 | 52586637724 | 52586637799 |
 
-## 24. Atualização de automação diária — verificada em 29/12/2026
-
-A verificação do estado atual de `.github/workflows/daily-maintenance.yml` em `main` confirmou que o workflow está presente e com estado `active` nos quatro repositórios:
-- EnergiaAssist: https://github.com/nasc5/energiaassist-python-agents/actions/workflows/daily-maintenance.yml
-- GridFlow: https://github.com/nasc5/gridflow-aneel-data-platform/actions/workflows/daily-maintenance.yml
-- SolarScope: https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/daily-maintenance.yml
-- RegulaDocs: https://github.com/nasc5/reguladocs-document-intelligence/actions/workflows/daily-maintenance.yml
-
-Como os arquivos agora estão na branch padrão `main`, o agendamento `17 6 * * *` (06:17 UTC, 03:17 em Brasília) está habilitado para as próximas execuções diárias. A consulta das execuções recentes mostrou execuções por push em branches de trabalho, mas ainda não confirmou uma execução do evento `schedule` após a integração em `main`; conferir a primeira execução agendada antes de declarar o ciclo diário empiricamente validado. O workflow pode ser iniciado manualmente pela interface Actions do GitHub. As correções continuam limitadas ao Ruff safe fixes e são submetidas por PR, sem merge automático.
-
-Todos os quatro repositórios permanecem públicos na consulta atual, e nenhum serviço pago, runner self-hosted, plano ou infraestrutura adicional foi provisionado. Reavaliar essa premissa caso a visibilidade de qualquer repositório mude.
-
-
-## 25. Badges de qualidade e nova rodada de CI — 29/12/2026
-
-- Foram adicionados aos READMEs de GridFlow, SolarScope, RegulaDocs e EnergiaAssist badges vinculados aos workflows reais de `tests.yml`, `quality.yml` e `codeql.yml`.
-- Commits: EnergiaAssist `b6ab727f6b3e089afb8268499a2f671b5e209bf6`; GridFlow `db0ee92e4bb5354f8958fef4d8b274454123faaa`; SolarScope `e4d156cab866da2fdcd0544c29f79dce6c878fce`; RegulaDocs `7b147964dd859a115ee8b2095520bc5da48973e8`.
-- Nova CI foi disparada automaticamente. Na última consulta, EnergiaAssist quality-and-security já havia passado; seus testes e CodeQL ainda estavam em andamento. GridFlow testes passaram; quality/security e CodeQL estavam em andamento. SolarScope e RegulaDocs ainda tinham jobs em fila/em andamento. Reconsultar os runs dos SHAs acima antes de considerar esta tranche validada.
-- Run links:
-  - EnergiaAssist tests: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586611970
-  - EnergiaAssist quality/security: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586612000
-  - EnergiaAssist CodeQL: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586611890
-  - GridFlow tests: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619743
-  - GridFlow quality/security: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619727
-  - GridFlow CodeQL: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619876
-  - SolarScope tests: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628532
-  - SolarScope quality/security: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628402
-  - SolarScope CodeQL: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628500
-  - RegulaDocs tests: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637626
-  - RegulaDocs quality/security: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637724
-  - RegulaDocs CodeQL: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637799
-
-Nenhum resultado pendente deve ser descrito como aprovado. A CI anterior dos HEADs indicados na Seção 23 havia passado; esta rodada corresponde a novos commits documentais.
-
-
-## 26. Alinhamento confirmado às quatro vagas-alvo — 29/12/2026
-
-A usuária confirmou que as quatro oportunidades priorizadas no mapeamento de 27/12/2026 são:
-1. Desenvolvedora Full Stack Pleno — Ártemis Perícia Médica (Python/TypeScript, APIs, automação documental, IA, PostgreSQL e Docker).
-2. Programador Pleno — Artificiall (Python, pipelines de dados, automação, APIs REST, SQL, Git; AWS e ML como diferenciais).
-3. Analista de Modelagem Estatística — Projectiva Holding (propensão, churn, LTV, recomendação, clustering, anomalias, testes A/B, hipóteses e ML).
-4. Desenvolvedora Python Pleno — Chronos Cap (Python, FastAPI, agentes de IA e integrações; anúncio requer 2 anos de Python).
-
-O repositório de perfil `nasc5/nasc5` foi atualizado para substituir o alinhamento genérico por matriz explícita de vaga → evidência → projeto → lacunas:
-- `PORTFOLIO_OVERVIEW.md` commit `a81fd2018d7d13003ef47e23113db664c6feabc0`.
-- `README.md` commit `041e26416e45e4db1c9cc7506811e2b9711cd7c5`.
-
-Orientação de posicionamento:
-- Ártemis: EnergiaAssist + RegulaDocs; destacar FastAPI, APIs e automação documental, sem afirmar TypeScript avançado, PostgreSQL/Docker em produção ou integração real de IA sem evidência.
-- Artificiall: GridFlow + EnergiaAssist; destacar ETL, automação Python, APIs e workflows; não afirmar AWS em produção nem SQL avançado sem evidência.
-- Projectiva: SolarScope + portfólio acadêmico; destacar Estatística, inferência, clustering e validação; não alegar projetos de churn/LTV/propensão/recomendação ou A/B testing concluídos sem implementação e avaliação.
-- Chronos: EnergiaAssist + RegulaDocs; destacar Python/FastAPI, agentes, orquestração e testes; não afirmar experiência profissional de dois anos ou produção em escala apenas com repositórios.
-
-As vagas foram mapeadas no levantamento de 27/12/2026; disponibilidade, salário, modalidade e requisitos devem ser reconfirmados na página oficial antes da candidatura. Não se deve inventar adequação ou omitir lacunas. A matriz pública está em https://github.com/nasc5/nasc5/blob/main/PORTFOLIO_OVERVIEW.md#target-role-alignment.
+Esses resultados comprovam a aprovação dos checks para os SHAs avaliados; não certificam ausência absoluta de vulnerabilidades, implantação em produção ou validade científica de todos os resultados.
