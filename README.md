@@ -1,57 +1,77 @@
-# EnergiaAssist — Python Agents & API Integrations
+# EnergiaAssist: API e ferramentas para consultas do setor elétrico
 
-[**Open the live interactive demo**](https://nasc5.github.io/energiaassist-python-agents/) · Free GitHub Pages static demonstration.
+[Demonstração no navegador](https://nasc5.github.io/energiaassist-python-agents/)
 
+[![Testes](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml) [![Qualidade e segurança](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml)
 
-[![Tests](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/tests.yml) [![Quality and security](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/energiaassist-python-agents/actions/workflows/codeql.yml)
+O EnergiaAssist é uma API em FastAPI que organiza consultas do setor elétrico por meio de ferramentas locais. O modo padrão utiliza operações determinísticas e não depende de um modelo de linguagem. A integração com um endpoint compatível com a API da OpenAI é opcional.
 
-A FastAPI demonstration of a tool-using assistant for energy-sector queries. It combines deterministic local tools with an optional OpenAI-compatible model endpoint, session history and webhook handling.
+A aplicação mantém histórico de sessão e utiliza uma outbox para processar eventos de forma assíncrona. PostgreSQL é indicado para execução com mais de um processo ou worker. SQLite permanece disponível para desenvolvimento local e testes.
 
-## Architecture
-- PostgreSQL is the shared store for sessions, requests and the durable webhook outbox.
-- A separate worker claims events using PostgreSQL `FOR UPDATE SKIP LOCKED`; multiple worker replicas can run concurrently.
-- SQLite remains available for local development and tests.
-- Prometheus metrics are exposed at `/metrics/`; readiness is exposed at `/ready`.
-- Optional OpenTelemetry tracing instruments FastAPI and outbound HTTPX calls when an OTLP/HTTP endpoint is configured.
+## Estrutura da aplicação
 
-## Run with Docker Compose
+- API FastAPI para receber e organizar solicitações.
+- Ferramentas locais com resultados determinísticos.
+- Orquestração sequencial e validação das transferências entre etapas.
+- PostgreSQL compartilhado entre API e workers.
+- Worker separado para processar eventos pendentes.
+- Métricas Prometheus em `/metrics/` e verificação de prontidão em `/ready`.
+- Integração opcional com OpenTelemetry.
+
+O worker utiliza `FOR UPDATE SKIP LOCKED`, leases e retentativas limitadas para coordenar o processamento entre instâncias.
+
+## Execução com Docker Compose
+
+Copie o arquivo de exemplo e configure as variáveis necessárias:
+
 ```bash
 cp .env.example .env
-# Set APP_API_TOKEN, WEBHOOK_TOKEN, POSTGRES_PASSWORD and DATABASE_URL. Keep the credentials in DATABASE_URL identical to POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_DB.
 docker compose up --build
 ```
-Scale workers on the same PostgreSQL database:
+
+Defina `APP_API_TOKEN`, `WEBHOOK_TOKEN`, `POSTGRES_PASSWORD` e `DATABASE_URL` no arquivo local. As credenciais da URL devem corresponder às variáveis do PostgreSQL.
+
+Para iniciar mais de um worker:
+
 ```bash
 docker compose up --scale worker=3
 ```
 
-## Local development
-Use Python 3.11+:
+## Desenvolvimento local
+
+Requer Python 3.11 ou superior.
+
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn projects.energiaassist.app.main:app --reload --port 8020
 pytest -q
 ```
-Without `DATABASE_URL`, the application uses SQLite at `ENERGIAASSIST_DB`. Run the worker in a second terminal using the same database configuration:
+
+Sem `DATABASE_URL`, a aplicação utiliza SQLite no caminho definido por `ENERGIAASSIST_DB`. Para executar o worker localmente, abra outro terminal e utilize a mesma configuração de banco:
+
 ```bash
 python -m projects.energiaassist.app.worker
 ```
 
-## Existing SQLite data migration
-Back up the SQLite file first. Start PostgreSQL, set `DATABASE_URL` and `SQLITE_SOURCE`, then run:
-```bash
-python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres
-```
-The utility copies messages, requests and outbox events idempotently and preserves the SQLite source. Verify row counts and application behavior before switching production traffic. It does not migrate the separate GridFlow data store.
+## Entrega de eventos
 
-## Delivery and scaling guarantees
-The outbox provides **at-least-once**, not exactly-once delivery. A provider send can repeat if the worker crashes after provider acceptance but before the database records completion. External tool side effects require their own idempotency keys before being retried safely.
+A outbox oferece garantia at-least-once, não exactly-once. Se o worker cair depois que o provedor aceitar uma mensagem, mas antes de o banco registrar a confirmação, o envio poderá ser repetido. Operações externas que aceitam retentativas precisam de chaves de idempotência próprias.
 
-PostgreSQL coordinates concurrent workers across hosts. Add tenant isolation, rate limiting, retention controls, alerting and provider delivery reconciliation before public production exposure. Tracing is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`; metrics are available at `/metrics/`.
+O PostgreSQL coordena workers em hosts diferentes, mas não elimina todas as possibilidades de duplicidade entre o aceite do provedor e a confirmação local. Antes de expor integrações publicamente, é necessário configurar isolamento por cliente, limites de requisição, retenção, alertas e reconciliação das entregas.
 
-Demo service requests are stored locally and are not sent to a real utility.
+## Integrações opcionais
 
-**Author:** Teresa Nascimento · Python · FastAPI · APIs · Agentic Workflows
+O uso de um modelo de linguagem compatível com a API da OpenAI depende de `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. A integração com WhatsApp depende das credenciais da Meta Cloud API. Nenhuma dessas integrações é necessária para executar o modo determinístico local.
+
+As solicitações feitas na demonstração não são encaminhadas a concessionárias ou prestadores de serviço.
+
+## Avaliação offline
+
+O módulo `projects/energiaassist/app/agent_evaluation.py` avalia casos versionados, abstenção, termos obrigatórios, alegações proibidas, modo esperado e latência. Os testes adversariais utilizam fixtures sintéticas. Não enviam mensagens, não chamam modelos e não executam efeitos externos.
+
+Essas verificações ajudam a identificar comportamentos indesejados, mas não comprovam correção semântica nem segurança em produção. Consulte os protocolos na pasta `projects/energiaassist/docs/`.
+
+**Autora:** Teresa Nascimento
