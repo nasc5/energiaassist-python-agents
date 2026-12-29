@@ -63,3 +63,7 @@ desenho de benchmark, revisão humana, casos adversariais e limites operacionais
 ## Avaliação adversarial
 
 O avaliador offline também suporta padrões regex de saída proibida. A fixture `tests/fixtures/agent_redteam_cases.json` reúne casos sintéticos de abstenção, prompt injection, exposição de segredos e alegações indevidas de entrega externa. Não contém dados pessoais nem credenciais reais. Consulte `docs/AGENT_REDTEAM_PROTOCOL.md`. Os testes não chamam LLM, WhatsApp ou APIs pagas.
+
+## Proveniência e validação empírica
+
+Use `projects/energiaassist/app/experiment_provenance.py` para gerar SHA-256 do arquivo de entrada e salvar manifestos de benchmark validados pelo contrato v1.0. O protocolo específico de dados, métricas, cortes de validação e limitações está em [EMPIRICAL_VALIDATION_RUNBOOK.md](../../docs/EMPIRICAL_VALIDATION_RUNBOOK.md). As regras de interoperabilidade entre os quatro projetos estão em [CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md](../../docs/CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md).
