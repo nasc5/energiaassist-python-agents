@@ -439,3 +439,44 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Testes sintéticos cobrem prevalência por avaliador, reprodutibilidade por categoria e categoria com cluster único.
 - Limitações: intervalos por categoria não constituem teste de diferença entre categorias; poucos documentos independentes geram intervalos instáveis. Diferenças de prevalência entre avaliadores podem refletir composição de casos, alocação, experiência ou severidade, não necessariamente viés.
 - Implementação offline, sem LLM, API externa, serviço pago ou infraestrutura nova. PR #2 permanece Draft e sem merge.
+
+
+## 23. Revisão de 29/12/2026 — consolidação do portfólio e CI atual
+
+### Objetivo profissional
+O objetivo principal do trabalho é apresentar os quatro repositórios como um portfólio profissional para candidaturas a quatro vagas. O mapeamento final por vaga deve usar os anúncios/descrições originais; não inferir títulos, empregadores ou requisitos que não estejam documentados. Até esta revisão, o arquivo mestre não contém os quatro anúncios nem seus links. O perfil deve, portanto, comunicar competências verificáveis sem alegar aderência específica ainda não comprovada.
+
+### Estado atual dos PRs #2
+- GridFlow PR #2: encerrado e merged em 29/12/2026; merge commit `6fdd7faab72d1aa6f62791d7512f24fae17ea775`.
+- SolarScope PR #2: encerrado e merged em 29/12/2026; conferir o merge commit no endpoint do PR se for necessário citá-lo.
+- RegulaDocs PR #2: encerrado e merged em 29/12/2026; merge commit `f7bdc2fb5e8b8683f434279d1ec0e8f61700b456`.
+- EnergiaAssist PR #2: encerrado em 29/12/2026 sem merge. Não presumir que o PR foi integrado; os módulos avançados foram encontrados na branch `main`, mas a proveniência deve ser verificada por comparação de commits antes de atribuir mudanças ao PR.
+
+### CI observada em HEADs recentes de main
+Execuções consultadas em 29/12/2026:
+- EnergiaAssist, SHA `6eef27cfd9fcd3b45ee40c61f56af72fd2185a07`: testes SQLite e PostgreSQL passaram; quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
+- GridFlow, SHA `1683679122a28b717cf769eef258dc28ede6211a`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
+- SolarScope, SHA `6433aece145c30e1bec5ce9f8a8bd3129a18dc79`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram. Houve falhas em commits intermediários, mas a execução do SHA indicado passou.
+- RegulaDocs, SHA `bc05f235a3c3f48ff5acbe1735c6046db5a73bf7`: testes, quality/security em Python 3.11 e 3.12, Ruff, Bandit, pip-audit e CodeQL passaram.
+
+Esses resultados comprovam os checks listados para os SHAs consultados, não certificam ausência de vulnerabilidades nem validam semanticamente os resultados científicos.
+
+### Perfil público
+Em 29/12/2026, o README do repositório de perfil `nasc5/nasc5` foi reestruturado para apresentar a formação, competências, quatro projetos, evidências empíricas e limites metodológicos. Foi criado `PORTFOLIO_OVERVIEW.md` com um guia mais detalhado dos quatro projetos.
+- README commit: `c40eec3609d275c57d3468246104cb267222e641`.
+- PORTFOLIO_OVERVIEW commit: `94d1bc06d0866e4ceb65e75f487df3271df990dd`.
+
+### Evidência empírica e limitações que devem continuar visíveis
+- GridFlow possui execução automatizada semanal do pipeline real ANEEL e baseline de dezembro/2026. A execução bem-sucedida deve ser citada pelo run específico; o workflow não é diário.
+- SolarScope perfila o snapshot mais recente e não deve declarar previsão temporal validada enquanto não houver pelo menos 39 meses distintos no histórico.
+- RegulaDocs tem ferramentas de retrieval/evidence evaluation e protocolos; não alegar RAG semântico ou validação legal automática sem corpus, rótulos e execução correspondentes.
+- EnergiaAssist contém avaliação offline e módulos de evidência/adjudicação; fixtures sintéticas não comprovam desempenho de agentes em produção nem qualidade de LLMs.
+
+### Próximas tarefas de fechamento
+1. Obter/recuperar os quatro anúncios de vaga originais e construir uma matriz requisito → evidência → projeto → lacuna, sem inventar requisitos.
+2. Auditar a documentação e os comandos executáveis de cada repositório, assegurando que os READMEs não prometam integrações que não foram testadas.
+3. Conferir a proveniência das mudanças de EnergiaAssist em `main` após o fechamento sem merge do PR #2.
+4. Consolidar resultados empíricos, capturas/relatórios e links de Actions com SHAs exatos.
+5. Só então definir se existe necessidade de novas funcionalidades. Priorizar demonstrações executáveis e evidências verificáveis em vez de adicionar complexidade sem relação com as vagas.
+
+Nenhum serviço pago, plano, infraestrutura ou API paga foi habilitado. Nenhum merge adicional foi feito nesta revisão.
