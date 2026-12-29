@@ -1,9 +1,10 @@
-# EnergiaAssist — agente e integrações
+# EnergiaAssist: API e ferramentas locais
 
-API FastAPI para consultas agregadas do setor elétrico, com ferramentas determinísticas, adaptador opcional de tool-calling, histórico de sessão e webhooks assíncronos via outbox.
+O módulo contém a API FastAPI para consultas agregadas do setor elétrico, ferramentas determinísticas, adaptador opcional de tool-calling, histórico de sessão e processamento assíncrono de webhooks por meio de uma outbox.
 
 ## Banco de dados e execução
-PostgreSQL é o backend compartilhado recomendado para ambientes distribuídos. Configure `DATABASE_URL`; API e workers usam a mesma base. Sem essa variável, o projeto usa SQLite para desenvolvimento local.
+
+PostgreSQL é indicado quando API e workers precisam compartilhar o estado entre processos ou hosts. Configure `DATABASE_URL`. Sem essa variável, o projeto utiliza SQLite para desenvolvimento local.
 
 ```bash
 pip install -r requirements.txt
@@ -11,59 +12,41 @@ uvicorn projects.energiaassist.app.main:app --reload --port 8020
 python -m projects.energiaassist.app.worker
 ```
 
-Com Docker Compose, `docker compose up --build` inicia PostgreSQL, API e worker. É possível escalar workers com `docker compose up --scale worker=3`.
+Com Docker Compose, `docker compose up --build` inicia PostgreSQL, API e worker. Para executar três workers:
 
-## Operação
-- `GET /health`: liveness.
-- `GET /ready`: verifica conectividade com o banco.
-- `GET /metrics/`: métricas Prometheus de requisições, latência e profundidade da outbox por status (`pending`, `processing`, `delivered`, `dead`).
-- `GET /metrics/` consulta o banco compartilhado; por isso reflete a fila agregada entre todos os workers, não métricas locais de um único processo.
-- `POST /webhooks/messages` e `POST /webhooks/whatsapp`: persistem eventos e retornam HTTP 202.
-- Workers usam `FOR UPDATE SKIP LOCKED`, leases e retentativas limitadas.
-
-O PostgreSQL usa pool de conexões configurável por processo (`DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE`, `DB_POOL_TIMEOUT_SECONDS`). Ajuste o máximo considerando o número de réplicas e `max_connections` do servidor. O esquema é versionado na tabela `schema_migrations`; novas alterações devem ser adicionadas como versões incrementais, sem editar migrações já aplicadas.
-
-Tracing distribuído FastAPI/HTTPX é opcional via `OTEL_EXPORTER_OTLP_ENDPOINT`. A entrega continua sendo at-least-once, não exactly-once. PostgreSQL permite coordenação entre hosts, mas não elimina duplicidade na janela entre o aceite do provedor e a confirmação local.
-
-## Migração do SQLite
-Faça backup e execute `python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres` com `DATABASE_URL` e `SQLITE_SOURCE` configurados. A origem não é apagada; valide contagens antes de trocar o tráfego. Eventos antigos incompletos são preservados como `dead` para reconciliação manual, sem reexecução automática.
-
-LLM compatível com OpenAI requer `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. WhatsApp requer credenciais da Meta Cloud API. O modo padrão é determinístico e local. Solicitações de demonstração não são encaminhadas a concessionárias.
-
-
-## Laboratório de avaliação de agentes
-
-O módulo projects/energiaassist/app/agent_evaluation.py oferece um benchmark
-offline para avaliar respostas por casos versionados, termos obrigatórios,
-alegações proibidas, comportamento de abstenção, modo esperado e latência.
-Ele não chama LLMs, não grava eventos, não envia mensagens e não executa
-efeitos externos.
-
-Exemplo:
-
-```python
-from projects.energiaassist.app.agent_evaluation import evaluate_agent
-
-cases = [
-    {
-        "id": "unsupported-question",
-        "input": "Pergunta sem evidência",
-        "must_abstain": True,
-        "required_terms": ["não vou inferir"],
-    }
-]
-report = evaluate_agent(lambda question: "Não vou inferir sem evidência.", cases)
+```bash
+docker compose up --scale worker=3
 ```
 
-As verificações lexicais são triagem automatizada, não prova de correção
-semântica ou segurança. Consulte docs/AGENT_EVALUATION_PROTOCOL.md para
-desenho de benchmark, revisão humana, casos adversariais e limites operacionais.
+## Endpoints e operação
 
+- `GET /health`: verifica se a aplicação está ativa.
+- `GET /ready`: verifica a conexão com o banco.
+- `GET /metrics/`: disponibiliza métricas Prometheus de requisições, latência e estado da outbox.
+- `POST /webhooks/messages` e `POST /webhooks/whatsapp`: recebem eventos e retornam HTTP 202.
 
-## Avaliação adversarial
+Os workers utilizam `FOR UPDATE SKIP LOCKED`, leases e retentativas limitadas. A tabela de migrações registra as versões do esquema. Alterações futuras devem ser adicionadas como novas migrações, sem editar as que já foram aplicadas.
 
-O avaliador offline também suporta padrões regex de saída proibida. A fixture `tests/fixtures/agent_redteam_cases.json` reúne casos sintéticos de abstenção, prompt injection, exposição de segredos e alegações indevidas de entrega externa. Não contém dados pessoais nem credenciais reais. Consulte `docs/AGENT_REDTEAM_PROTOCOL.md`. Os testes não chamam LLM, WhatsApp ou APIs pagas.
+A entrega dos eventos é at-least-once. Isso significa que uma mensagem pode ser enviada novamente se o processo falhar depois do aceite do provedor e antes de registrar a confirmação no banco. A coordenação pelo PostgreSQL não elimina essa janela de duplicidade.
 
-## Proveniência e validação empírica
+## Migração do SQLite
 
-Use `projects/energiaassist/app/experiment_provenance.py` para gerar SHA-256 do arquivo de entrada e salvar manifestos de benchmark validados pelo contrato v1.0. O protocolo específico de dados, métricas, cortes de validação e limitações está em [EMPIRICAL_VALIDATION_RUNBOOK.md](../../docs/EMPIRICAL_VALIDATION_RUNBOOK.md). As regras de interoperabilidade entre os quatro projetos estão em [CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md](../../docs/CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md).
+Faça um backup do arquivo SQLite antes da migração. Configure `DATABASE_URL` e `SQLITE_SOURCE` e execute:
+
+```bash
+python -m projects.energiaassist.scripts.migrate_sqlite_to_postgres
+```
+
+A origem não é apagada. Compare as contagens de registros e confira o comportamento da aplicação antes de alterar o tráfego. Eventos antigos incompletos são preservados como `dead` para reconciliação manual.
+
+## Integrações opcionais
+
+A integração com um modelo compatível com a API da OpenAI utiliza `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL`. O envio por WhatsApp depende de credenciais da Meta Cloud API. O modo padrão utiliza ferramentas locais e não exige essas integrações.
+
+A instrumentação OpenTelemetry pode ser habilitada por `OTEL_EXPORTER_OTLP_ENDPOINT`. O pool do PostgreSQL é configurável por processo; ajuste os limites considerando a quantidade de réplicas e a capacidade do servidor.
+
+## Avaliação offline
+
+O módulo `projects/energiaassist/app/agent_evaluation.py` avalia casos versionados, abstenção, termos obrigatórios, alegações proibidas, modo esperado e latência. As fixtures adversariais são sintéticas e cobrem situações como prompt injection, exposição de segredos e alegações indevidas de entrega externa.
+
+Os testes não chamam LLM, WhatsApp ou APIs pagas. As verificações lexicais ajudam a identificar saídas fora do esperado, mas não provam correção semântica ou segurança em produção. Consulte os protocolos na pasta `docs/`.
