@@ -515,3 +515,24 @@ Todos os quatro repositórios permanecem públicos na consulta atual, e nenhum s
   - RegulaDocs CodeQL: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637799
 
 Nenhum resultado pendente deve ser descrito como aprovado. A CI anterior dos HEADs indicados na Seção 23 havia passado; esta rodada corresponde a novos commits documentais.
+
+
+## 26. Alinhamento confirmado às quatro vagas-alvo — 29/12/2026
+
+A usuária confirmou que as quatro oportunidades priorizadas no mapeamento de 27/12/2026 são:
+1. Desenvolvedora Full Stack Pleno — Ártemis Perícia Médica (Python/TypeScript, APIs, automação documental, IA, PostgreSQL e Docker).
+2. Programador Pleno — Artificiall (Python, pipelines de dados, automação, APIs REST, SQL, Git; AWS e ML como diferenciais).
+3. Analista de Modelagem Estatística — Projectiva Holding (propensão, churn, LTV, recomendação, clustering, anomalias, testes A/B, hipóteses e ML).
+4. Desenvolvedora Python Pleno — Chronos Cap (Python, FastAPI, agentes de IA e integrações; anúncio requer 2 anos de Python).
+
+O repositório de perfil `nasc5/nasc5` foi atualizado para substituir o alinhamento genérico por matriz explícita de vaga → evidência → projeto → lacunas:
+- `PORTFOLIO_OVERVIEW.md` commit `a81fd2018d7d13003ef47e23113db664c6feabc0`.
+- `README.md` commit `041e26416e45e4db1c9cc7506811e2b9711cd7c5`.
+
+Orientação de posicionamento:
+- Ártemis: EnergiaAssist + RegulaDocs; destacar FastAPI, APIs e automação documental, sem afirmar TypeScript avançado, PostgreSQL/Docker em produção ou integração real de IA sem evidência.
+- Artificiall: GridFlow + EnergiaAssist; destacar ETL, automação Python, APIs e workflows; não afirmar AWS em produção nem SQL avançado sem evidência.
+- Projectiva: SolarScope + portfólio acadêmico; destacar Estatística, inferência, clustering e validação; não alegar projetos de churn/LTV/propensão/recomendação ou A/B testing concluídos sem implementação e avaliação.
+- Chronos: EnergiaAssist + RegulaDocs; destacar Python/FastAPI, agentes, orquestração e testes; não afirmar experiência profissional de dois anos ou produção em escala apenas com repositórios.
+
+As vagas foram mapeadas no levantamento de 27/12/2026; disponibilidade, salário, modalidade e requisitos devem ser reconfirmados na página oficial antes da candidatura. Não se deve inventar adequação ou omitir lacunas. A matriz pública está em https://github.com/nasc5/nasc5/blob/main/PORTFOLIO_OVERVIEW.md#target-role-alignment.
