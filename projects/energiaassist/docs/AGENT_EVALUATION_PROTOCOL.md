@@ -357,7 +357,7 @@ O relatório apresenta número de documentos e claims pareados, distribuição d
 O bootstrap por documento reduz a pseudorreplicação decorrente de claims correlacionados dentro da mesma fonte, mas não corrige dependência entre documentos relacionados, amostragem não representativa, viés de seleção, erro de anotação ou divergência semântica. Com poucos documentos independentes, a distribuição bootstrap e seus intervalos podem ser instáveis; publicar sempre o número de clusters e a distribuição de tamanho dos clusters. Os resultados são diagnósticos de incerteza do benchmark, não prova de verdade factual, validade regulatória ou desempenho em produção.
 
 
-## Concordância nominal com três ou mais revisores — 28/12/2026
+## Concordância nominal com três ou mais revisores : 28/12/2026
 
 - O módulo `projects/energiaassist/app/multi_rater_agreement.py` implementa Fleiss' kappa para desenhos balanceados (mesmo número de pelo menos dois revisores por unidade) e alfa nominal de Krippendorff para dados com avaliações ausentes.
 - A API exige `unit_id`, `reviewer_id` e `label`, rejeita duplicidade de revisor/unidade e exige ao menos três revisores distintos no conjunto. A distribuição das classes e o número de avaliações por unidade são reportados.
