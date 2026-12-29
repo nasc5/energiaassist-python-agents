@@ -493,3 +493,25 @@ A verificação do estado atual de `.github/workflows/daily-maintenance.yml` em 
 Como os arquivos agora estão na branch padrão `main`, o agendamento `17 6 * * *` (06:17 UTC, 03:17 em Brasília) está habilitado para as próximas execuções diárias. A consulta das execuções recentes mostrou execuções por push em branches de trabalho, mas ainda não confirmou uma execução do evento `schedule` após a integração em `main`; conferir a primeira execução agendada antes de declarar o ciclo diário empiricamente validado. O workflow pode ser iniciado manualmente pela interface Actions do GitHub. As correções continuam limitadas ao Ruff safe fixes e são submetidas por PR, sem merge automático.
 
 Todos os quatro repositórios permanecem públicos na consulta atual, e nenhum serviço pago, runner self-hosted, plano ou infraestrutura adicional foi provisionado. Reavaliar essa premissa caso a visibilidade de qualquer repositório mude.
+
+
+## 25. Badges de qualidade e nova rodada de CI — 29/12/2026
+
+- Foram adicionados aos READMEs de GridFlow, SolarScope, RegulaDocs e EnergiaAssist badges vinculados aos workflows reais de `tests.yml`, `quality.yml` e `codeql.yml`.
+- Commits: EnergiaAssist `b6ab727f6b3e089afb8268499a2f671b5e209bf6`; GridFlow `db0ee92e4bb5354f8958fef4d8b274454123faaa`; SolarScope `e4d156cab866da2fdcd0544c29f79dce6c878fce`; RegulaDocs `7b147964dd859a115ee8b2095520bc5da48973e8`.
+- Nova CI foi disparada automaticamente. Na última consulta, EnergiaAssist quality-and-security já havia passado; seus testes e CodeQL ainda estavam em andamento. GridFlow testes passaram; quality/security e CodeQL estavam em andamento. SolarScope e RegulaDocs ainda tinham jobs em fila/em andamento. Reconsultar os runs dos SHAs acima antes de considerar esta tranche validada.
+- Run links:
+  - EnergiaAssist tests: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586611970
+  - EnergiaAssist quality/security: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586612000
+  - EnergiaAssist CodeQL: https://github.com/nasc5/energiaassist-python-agents/actions/runs/52586611890
+  - GridFlow tests: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619743
+  - GridFlow quality/security: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619727
+  - GridFlow CodeQL: https://github.com/nasc5/gridflow-aneel-data-platform/actions/runs/52586619876
+  - SolarScope tests: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628532
+  - SolarScope quality/security: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628402
+  - SolarScope CodeQL: https://github.com/nasc5/solarscope-statistical-modeling/actions/runs/52586628500
+  - RegulaDocs tests: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637626
+  - RegulaDocs quality/security: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637724
+  - RegulaDocs CodeQL: https://github.com/nasc5/reguladocs-document-intelligence/actions/runs/52586637799
+
+Nenhum resultado pendente deve ser descrito como aprovado. A CI anterior dos HEADs indicados na Seção 23 havia passado; esta rodada corresponde a novos commits documentais.
