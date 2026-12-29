@@ -480,3 +480,16 @@ Em 29/12/2026, o README do repositório de perfil `nasc5/nasc5` foi reestruturad
 5. Só então definir se existe necessidade de novas funcionalidades. Priorizar demonstrações executáveis e evidências verificáveis em vez de adicionar complexidade sem relação com as vagas.
 
 Nenhum serviço pago, plano, infraestrutura ou API paga foi habilitado. Nenhum merge adicional foi feito nesta revisão.
+
+
+## 24. Atualização de automação diária — verificada em 29/12/2026
+
+A verificação do estado atual de `.github/workflows/daily-maintenance.yml` em `main` confirmou que o workflow está presente e com estado `active` nos quatro repositórios:
+- EnergiaAssist: https://github.com/nasc5/energiaassist-python-agents/actions/workflows/daily-maintenance.yml
+- GridFlow: https://github.com/nasc5/gridflow-aneel-data-platform/actions/workflows/daily-maintenance.yml
+- SolarScope: https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/daily-maintenance.yml
+- RegulaDocs: https://github.com/nasc5/reguladocs-document-intelligence/actions/workflows/daily-maintenance.yml
+
+Como os arquivos agora estão na branch padrão `main`, o agendamento `17 6 * * *` (06:17 UTC, 03:17 em Brasília) está habilitado para as próximas execuções diárias. A consulta das execuções recentes mostrou execuções por push em branches de trabalho, mas ainda não confirmou uma execução do evento `schedule` após a integração em `main`; conferir a primeira execução agendada antes de declarar o ciclo diário empiricamente validado. O workflow pode ser iniciado manualmente pela interface Actions do GitHub. As correções continuam limitadas ao Ruff safe fixes e são submetidas por PR, sem merge automático.
+
+Todos os quatro repositórios permanecem públicos na consulta atual, e nenhum serviço pago, runner self-hosted, plano ou infraestrutura adicional foi provisionado. Reavaliar essa premissa caso a visibilidade de qualquer repositório mude.
