@@ -4,13 +4,11 @@ This module validates metadata supplied by benchmark authors; it does not
 determine legal authority or resolve regulatory conflicts automatically.
 """
 from datetime import date
-from typing import Any
-
 
 _REQUIRED = ("document_id", "source", "authority_rank", "published_at", "effective_from")
 
 
-def _date(value: Any, field: str) -> date:
+def _date(value: object, field: str) -> date:
     if not isinstance(value, str):
         raise TypeError(f"{field} must be an ISO date string")
     try:
@@ -20,10 +18,10 @@ def _date(value: Any, field: str) -> date:
 
 
 def assess_document_evidence(
-    documents: list[dict[str, Any]],
+    documents: list[dict[str, object]],
     *,
     as_of: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Validate provenance, temporal applicability and declared supersession.
 
     authority_rank is an ordinal declared by the benchmark owner (lower is
@@ -83,7 +81,7 @@ def assess_document_evidence(
 
     applicable = [item for item in normalized if item["applicable"]]
     conflicts = []
-    by_rank: dict[int, list[dict[str, Any]]] = {}
+    by_rank: dict[int, list[dict[str, object]]] = {}
     for item in applicable:
         by_rank.setdefault(item["authority_rank"], []).append(item)
     for rank, items in sorted(by_rank.items()):
