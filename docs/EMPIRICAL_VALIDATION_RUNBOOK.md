@@ -1,4 +1,4 @@
-# Empirical validation runbook — EnergiaAssist
+# Empirical validation runbook : EnergiaAssist
 
 ## Status and data boundary
 
