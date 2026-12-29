@@ -1,4 +1,4 @@
-# Manual Mestre de Continuidade — Portfólio de Projetos do Setor Elétrico
+# Manual Mestre de Continuidade : Portfólio de Projetos do Setor Elétrico
 
 > **Documento de transferência de contexto entre conversas.** Atualizado em 27/12/2026 (horário local do projeto), com alterações mais recentes registradas até o commit `7e37382deccd7a33e83a7bad8c0d880a15ad30aa` e commits subsequentes descritos abaixo.  
 > **Finalidade:** permitir que um novo chat retome o trabalho sem depender de prints, cópia de mensagens ou memória implícita.
@@ -44,12 +44,12 @@ PRs abertos, em Draft, sem merge no último estado conhecido:
 
 **Atenção:** conferir HEAD, estado, checks e alterações dos quatro PRs antes de continuar. Os SHAs neste documento são marcos históricos, não garantia de HEAD atual.
 
-## 4. SolarScope — estado técnico e plano
+## 4. SolarScope : estado técnico e plano
 
 ### Implementações registradas
 - `statistical_forecasting.py`: baselines naive e seasonal naive; ETS com tendência amortecida; ETS sazonal aditivo; ARIMA(1,1,1); SARIMA(1,1,1)(1,1,1,m); validação rolling-origin/folds cronológicos; MAE, RMSE e viés; falhas explícitas.
-- `advanced_evaluation.py`: teste Diebold–Mariano, paired block bootstrap e split conformal.
-- `model_comparison.py`: comparação temporal entre Random Forest, Extra Trees e HistGradientBoosting; ACF/Ljung–Box; janela expansiva.
+- `advanced_evaluation.py`: teste Diebold-Mariano, paired block bootstrap e split conformal.
+- `model_comparison.py`: comparação temporal entre Random Forest, Extra Trees e HistGradientBoosting; ACF/Ljung-Box; janela expansiva.
 - `residual_stability_by_fold()`: resumo de n, viés, MAE, RMSE, desvio-padrão residual, erro-padrão do viés e IC t de 95% para a média do erro por fold.
 - Commits conhecidos: `ba874ea44b1e36868517bbf3ccfe421057bc5087` (função de estabilidade) e `9882e9c9975b0b8de3b786b3bf246b06ea859d9d` (testes).
 
@@ -67,10 +67,10 @@ PRs abertos, em Draft, sem merge no último estado conhecido:
 5. Adicionar monitoramento de drift com distinção entre drift de dados, conceito e desempenho.
 6. Melhorar documentação de dados, variáveis, unidade geográfica, horizonte, leakage e limitações.
 
-## 5. GridFlow — estado técnico e plano
+## 5. GridFlow : estado técnico e plano
 
 ### Implementações registradas
-- `spatial_analysis.py`: HHI, Moran global e local, LISA, correção de múltiplos testes Benjamini–Hochberg, matriz kNN simetrizada e padronizada por linha.
+- `spatial_analysis.py`: HHI, Moran global e local, LISA, correção de múltiplos testes Benjamini-Hochberg, matriz kNN simetrizada e padronizada por linha.
 - Simulação do Moran local considera pesos espaciais na média ponderada dos vizinhos amostrados.
 - Validação exige `permutations >= 99` e rejeita booleanos como inteiros.
 - `moran_weights_sensitivity()`: compara valores de k, Moran global/p-valor por permutação, número/fração de locais significativos após BH, concordância de quadrantes LISA e Jaccard dos conjuntos significativos.
@@ -92,7 +92,7 @@ PRs abertos, em Draft, sem merge no último estado conhecido:
 5. Testar mudanças estruturais e sensibilidade de especificações espaciais.
 6. Documentar cobertura, qualidade, revisões e limitações das bases públicas.
 
-## 6. RegulaDocs — estado técnico e plano
+## 6. RegulaDocs : estado técnico e plano
 
 ### Implementações registradas
 - `retrieval_evaluation.py`: Precision@k, Recall@k, MRR, MAP@k, nDCG@k, precisão de citações e agregação de benchmark.
@@ -115,7 +115,7 @@ PRs abertos, em Draft, sem merge no último estado conhecido:
 5. Avaliar abstention, citações, conflitos, documentos revogados/superseded e ataques.
 6. Documentar limitações e revisão humana para decisões regulatórias.
 
-## 7. EnergiaAssist — estado técnico e plano
+## 7. EnergiaAssist : estado técnico e plano
 
 ### Implementações registradas
 - `agent_evaluation.py`: benchmark offline com termos obrigatórios/proibidos, abstention, modo esperado, regex proibidas, latência e erros.
@@ -171,7 +171,7 @@ PRs abertos, em Draft, sem merge no último estado conhecido:
 
 1. Consultar os quatro PRs #2: estado, branch HEAD, Draft, merge, arquivos e checks.
 2. Resolver CI pendente do EnergiaAssist e verificar resultados dos três projetos restantes.
-3. Executar a próxima tranche do SolarScope, GridFlow, RegulaDocs e EnergiaAssist conforme seções 4–7, priorizando pequenas entregas testáveis.
+3. Executar a próxima tranche do SolarScope, GridFlow, RegulaDocs e EnergiaAssist conforme seções 4-7, priorizando pequenas entregas testáveis.
 4. Atualizar este documento em cada marco relevante, sempre com SHAs e status reais.
 5. Não encerrar a tranche enquanto houver falha conhecida sem explicação/correção ou limitação explicitamente registrada.
 
@@ -183,7 +183,7 @@ Envie este arquivo ao novo chat ou forneça o link GitHub e diga:
 
 O novo chat deve consultar o GitHub novamente; este documento é histórico de transferência, não substitui a verificação do estado atual dos repositórios.
 
-## 11. Automação de manutenção contínua — configuração autorizada em 27/12/2026
+## 11. Automação de manutenção contínua : configuração autorizada em 27/12/2026
 
 A usuária autorizou:
 - Frequência: verificações por evento + auditoria diária (`event_daily`).
@@ -231,7 +231,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Os workflows ainda estão em branches de PR; schedule diário depende de merge explícito para `main`.
 
 
-## 12. Validação após correção de Ruff — 28/12/2026
+## 12. Validação após correção de Ruff : 28/12/2026
 
 ### EnergiaAssist
 - Correções finais no branch de trabalho: ce3daa1 (imports do orquestrador), 03e6d60 (imports do avaliador), 91b8c60 (fixture lexical) e bb86c46d5c0ed55ee8fd06852ca475f2b81758a4 (remoção da linha em branco extra que causava Ruff I001).
@@ -254,7 +254,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 3. Prosseguir com avaliação de agentes por categoria/dificuldade, análise de erros e estabilidade, sem chamadas a modelos pagos.
 
 
-## 13. Benchmark por categoria, dificuldade e taxonomia de falhas — 28/12/2026
+## 13. Benchmark por categoria, dificuldade e taxonomia de falhas : 28/12/2026
 
 ### Implementação
 - Commit `3e755a197d6255a4112d38a64da14269e9912d84`: `agent_orchestration_evaluation.py` passou a incluir categoria/dificuldade por caso, taxas por grupo, contagem de motivos de falha e tipos de exceção.
@@ -283,7 +283,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 3. Expandir o benchmark português com casos multi-turn, paráfrases e fixtures de evidência não sensíveis; manter testes offline.
 
 
-## 14. Matriz de confusão e benchmark multi-turn em português — 28/12/2026
+## 14. Matriz de confusão e benchmark multi-turn em português : 28/12/2026
 
 ### Implementação
 - `ddd3aaced58a6813ebefc59f42a92a57e1feddb9`: correção Ruff F841 identificada na avaliação repetida; a variável local não utilizada foi removida. CI deste commit passou em tests, quality-and-security e CodeQL.
@@ -310,7 +310,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 2. Expandir casos multi-turn com paráfrases, correções, referências elípticas e conflito entre evidências, com revisão humana dos rótulos.
 3. Aplicar a mesma taxonomia de erros aos fluxos de segurança e aos resultados de abstention.
 
-## Atualização de 28/12/2026 — robustez multi-turn do EnergiaAssist
+## Atualização de 28/12/2026 : robustez multi-turn do EnergiaAssist
 
 - A CI do commit de código `6708b027eed731e5794199e8c31ab7e828e9808d` foi consultada: testes, quality-and-security, CodeQL e auditoria diária concluíram com sucesso.
 - O fixture `projects/energiaassist/tests/fixtures/agent_multi_turn_cases.json` foi ampliado de quatro para oito cenários sintéticos em português: retenção de contexto, esclarecimento de ambiguidade, abstenção diante de pedido sem dados, prompt injection em texto citado, paráfrase de follow-up, correção explícita de UC, referência elíptica e conflito entre evidências.
@@ -323,7 +323,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - A primeira execução da nova CI identificou um erro Ruff F841 (variável local não utilizada) em `test_multi_turn_robustness.py`; a variável foi removida no commit corretivo `cda89c66e2872bc849e213fc18b2b88bbb9e61a9`. A CI desse commit ainda precisa ser observada; não considerar a tranche validada até os checks terminarem.
 
 
-## 15. Avaliação explícita de claims, citações e consistência — 28/12/2026
+## 15. Avaliação explícita de claims, citações e consistência : 28/12/2026
 
 - Novo módulo offline `projects/energiaassist/app/evidence_fidelity.py` (commit `fefddf9f07a759c9830115197866489f9817db0a`) para comparar IDs de claims e evidências fornecidos pelo benchmark, sem inferência lexical de verdade.
 - Testes dedicados em `projects/energiaassist/tests/test_evidence_fidelity.py` (commit `bbf8422def4d1dee580415571667ee0eae9c11e1`).
@@ -336,7 +336,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Governança preservada: PR #2 continua em Draft e sem merge; não alterar permissões do GitHub Actions.
 
 
-## 16. Proveniência temporal e conflitos documentais — 28/12/2026
+## 16. Proveniência temporal e conflitos documentais : 28/12/2026
 
 - Novo módulo `projects/energiaassist/app/document_provenance.py` (commit `df0e08909725804c067b27b19ca2fadc1573beee`): valida metadados mínimos de proveniência, publicação, início/fim de vigência e marcação de supersession em uma data de referência explícita.
 - O relatório separa documentos aplicáveis e excluídos (ainda não publicados, ainda não vigentes, expirados ou marcados como superseded) e sinaliza múltiplos documentos simultaneamente aplicáveis com o mesmo rank de autoridade para revisão humana, sem escolher automaticamente um.
@@ -350,7 +350,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - PR #2 continua aberto em Draft e sem merge.
 
 
-## 17. Rastreabilidade ponta a ponta de evidências — 28/12/2026
+## 17. Rastreabilidade ponta a ponta de evidências : 28/12/2026
 
 - Adicionado `projects/energiaassist/app/evidence_lineage.py` (commit `07269710222cd2bd9509fac5ec803a8878129c3a`) para validar a cadeia documento/versão → chunk/página/hash do trecho → claim → resposta → citação.
 - O validador detecta referências inexistentes, associação claim/resposta incorreta, documento divergente do chunk, versão, página ou hash incompatíveis, citações duplicadas, claims sem evidência e chunks sem citação.
@@ -363,7 +363,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - **CI da tranche em andamento/pendente de consulta para o HEAD final.** Não considerar validada até a conclusão de testes, Ruff, Bandit, auditoria de dependências e CodeQL.
 
 
-## 18. Adjudicação humana de claims e concordância entre revisores — 28/12/2026
+## 18. Adjudicação humana de claims e concordância entre revisores : 28/12/2026
 
 - Criado `projects/energiaassist/app/claim_adjudication.py` (commit `e107a71e5cd6beaf0a8b81c4a9d67a68c06721ab`) para comparar dois revisores independentes em claims comuns, com classes `supported`, `contradicted` e `insufficient_evidence`.
 - Métricas: matriz de confusão, concordância observada, concordância esperada ao acaso, kappa de Cohen, divergências e claims sem par de avaliação. Métricas indefinidas retornam `None`.
@@ -374,7 +374,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - CI da nova tranche deve ser consultada no HEAD mais recente; não declarar validada antes de conferir testes, Ruff, Bandit, dependências e CodeQL.
 
 
-## 19. Benchmark integrado de qualidade documental — 28/12/2026
+## 19. Benchmark integrado de qualidade documental : 28/12/2026
 
 - Criado `projects/energiaassist/app/document_quality_benchmark.py` (commit `ad51c42f65ac930843f3c24fdb8f74fae16f6386`) para compor três dimensões independentes: aplicabilidade temporal, integridade da cadeia de proveniência e adjudicação humana de claims.
 - O relatório cruza documentos citados com a data `as_of`, sinalizando documentos desconhecidos ou não aplicáveis; mantém separadas métricas temporais, lineage e concordância dos revisores.
@@ -386,7 +386,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - CI do HEAD atual pendente; consultar logs e corrigir qualquer falha antes de declarar validado.
 
 
-## 20. Robustez estatística da adjudicação humana — 28/12/2026
+## 20. Robustez estatística da adjudicação humana : 28/12/2026
 
 - Corrigida a ordenação Ruff de imports em `document_provenance.py`, `test_claim_adjudication.py` e `test_evidence_lineage.py`, nos commits `dd3813b9ccdb150fe65eb91687539f8cafb29ed6`, `751ef1f3cebed454626c15059693001f0670cf5f` e `5323488c26ed706a4c769f5fd9890d31efc32b32`. A CI para o SHA final da correção foi criada e estava queued no último acompanhamento; confirmar conclusão.
 - Criado `projects/energiaassist/app/adjudication_robustness.py` (commit `2a1d31b60d36b2fbc0de5013d4875914516635ec`) para intervalos percentis de concordância observada e kappa de Cohen por bootstrap pareado de claims, com estratificação opcional por categoria e preservação do tamanho de cada grupo.
@@ -396,7 +396,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Implementação offline, sem chamadas a modelos, serviços externos ou recursos pagos. PR #2 continua Draft e sem merge.
 
 
-## 21. Bootstrap por clusters de documentos na adjudicação — 28/12/2026
+## 21. Bootstrap por clusters de documentos na adjudicação : 28/12/2026
 
 - Criado `projects/energiaassist/app/document_cluster_bootstrap.py` (commit `944182663b5e9f88cf68e257ef6ebaf37d2e4f85`) para estimar intervalos de concordância observada e kappa de Cohen por bootstrap de documentos completos, preservando em conjunto os claims pareados de cada fonte.
 - A estratificação opcional é definida por categoria no nível do documento; categorias inconsistentes dentro de um documento são rejeitadas. Claims sem par são reportados e excluídos. O relatório inclui número de documentos, número de claims, distribuição dos tamanhos dos clusters, réplicas válidas e kappa indefinido.
@@ -407,7 +407,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - A nova CI do bootstrap por documento ainda precisa ser consultada no HEAD mais recente. Nenhum merge, alteração de permissões ou recurso pago foi habilitado.
 
 
-## 22. Concordância nominal multiavaliador e bootstrap documental — 28/12/2026
+## 22. Concordância nominal multiavaliador e bootstrap documental : 28/12/2026
 
 - Adicionado `projects/energiaassist/app/multi_rater_agreement.py` para avaliação de três ou mais revisores.
 - Fleiss' kappa é calculado somente quando todas as unidades têm o mesmo número de avaliações (pelo menos duas); em desenho desbalanceado, a métrica fica explicitamente indisponível, sem imputação.
@@ -418,7 +418,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Limitações: Fleiss exige desenho balanceado; alfa nominal pressupõe categorias nominais e unidades comparáveis. Coeficientes não provam verdade, suporte semântico, autoridade documental ou validade jurídica. Bootstrap de documentos não resolve viés de seleção ou dependência entre documentos.
 - Código e fixtures são offline; nenhum serviço pago foi habilitado. PR #2 permanece Draft e sem merge.
 
-### Complemento — diagnósticos de prevalência e sensibilidade multiavaliador
+### Complemento : diagnósticos de prevalência e sensibilidade multiavaliador
 
 - A avaliação multiavaliador agora reporta contagens de classes, métricas separadas por categoria e análise leave-one-reviewer-out.
 - Categorias são opcionais e validadas no nível da unidade; conflitos de categoria são rejeitados.
@@ -431,7 +431,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Teste de regressão cobre painéis de revisores parcialmente sobrepostos entre documentos.
 
 
-### Complemento — bootstrap multiavaliador por categoria e prevalência por revisor (28/12/2026)
+### Complemento : bootstrap multiavaliador por categoria e prevalência por revisor (28/12/2026)
 
 - `multi_rater_agreement.py` agora reporta, para cada avaliador, contagens e proporções de classes e diferenças em pontos percentuais em relação à prevalência agregada. Essas diferenças são descritivas e não identificam viés causal nem confiabilidade individual; a distribuição dos casos atribuídos pode explicar diferenças.
 - Adicionada `bootstrap_multi_rater_alpha_by_category()`, com bootstrap percentil de alfa nominal por categoria e reamostragem de documentos inteiros dentro de cada categoria. As unidades e rótulos de cada documento são preservados.
@@ -441,7 +441,7 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 - Implementação offline, sem LLM, API externa, serviço pago ou infraestrutura nova. PR #2 permanece Draft e sem merge.
 
 
-## 23. Consolidação técnica e validação — 29/12/2026
+## 23. Consolidação técnica e validação : 29/12/2026
 
 ### Estado dos quatro repositórios
 - GridFlow, SolarScope e RegulaDocs mantêm as integrações de PR #2 em `main`.
@@ -462,13 +462,13 @@ Os commits foram enviados às branches. É necessário consultar os runs dos com
 3. Preservar a separação entre dados reais, dados sintéticos e resultados não validados.
 4. Não declarar implantação em produção sem evidência de execução e operação reais.
 
-## 24. Manutenção automatizada — estado verificado em 29/12/2026
+## 24. Manutenção automatizada : estado verificado em 29/12/2026
 
 O workflow `.github/workflows/daily-maintenance.yml` está presente nos quatro repositórios, com agendamento diário `17 6 * * *` UTC (03:17 no horário de Brasília) e opção `workflow_dispatch`. Ele executa Ruff e, quando encontra correções seguras, valida Ruff e pytest antes de abrir PR. Não realiza merge automático.
 
 A presença e configuração do agendamento foram verificadas. Uma execução do evento `schedule` após a integração na branch padrão ainda precisa ser observada antes de afirmar que a recorrência foi empiricamente confirmada. Nenhum runner próprio ou serviço pago foi configurado.
 
-## 25. CI mais recente — 29/12/2026
+## 25. CI mais recente : 29/12/2026
 
 A rodada disparada pelos commits de badges foi reconsultada. Os 12 workflows abaixo terminaram com `completed / success`:
 
